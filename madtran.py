@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*
-import Caribe # 需要 Python 有 sqlite3 模块且能安装 torch
+#import Caribe # 需要 Python 有 sqlite3 模块且能安装 torch
 import os
 import sys
 import json
 import time
 import random
 from pypinyin import pinyin, Style
+import requests
 
 USE_PROXY = True
 DEF_PROXY_TYPE = "socks5h"
@@ -43,7 +44,27 @@ except IndexError:
 	else:
 		print("Parse environ `HTTP_PROXY` failed.")
 
+def askai(question, api_key):
+	headers = {
+		"Authorization": f"Bearer {api_key}",
+		"Content-Type": "application/json"
+	}
+	data = {
+		"model": "deepseek-v4-flash",
+		"messages": [{"role": "user", "content": question}],
+		"thinking": {"type": "disabled"}
+	}
+	response = requests.post(
+		"https://api.deepseek.com/v1/chat/completions",
+		headers = headers,
+		json = data,
+		proxies=None
+	)
+	return response.json()['choices'][0]['message']['content']
+
 if __name__ == '__main__':
+	with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'apikey.txt'), 'r', encoding='utf-8') as k:
+		apikey = k.read()
 	cedict_url = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.zip"
 	def makepath(filename):
 		return os.path.join(os.path.dirname(os.path.realpath(__file__)), filename)
@@ -63,7 +84,6 @@ if __name__ == '__main__':
 					os.remove(cedict_srcfile)
 
 	if not os.path.exists(cedict_zipfile):
-		import requests
 		if USE_PROXY:
 			proxies = {
 				"http": HTTP_PROXY,
@@ -862,7 +882,8 @@ if __name__ == '__main__':
 		while retry < 3:
 			try:
 				with redirect_std_streams(stdout=sys.stderr):
-					return Caribe.caribe_corrector(text)
+					#return Caribe.caribe_corrector(text)
+					return askai(f'纠正以下英文句子的语法错误。无论如何也要纠正。仅输出纠正后的句子。对于语义不通的部分可以进行改写。\n\n{text}', apikey)
 			except Exception as e:
 				if why_retry is None: why_retry = str(e)
 				retry += 1
