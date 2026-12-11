@@ -13,7 +13,7 @@ AI语法纠正器：[Caribe](https://pypi.org/project/Caribe/)
 
 ## 安装依赖项：
 
-首先你要有 `Python 3.6` 以及更新的版本，并且它应当具备 `sqlite3` 模块（被 `Caribe` 依赖），并且能安装 `torch`。
+首先你要有 `Python 3.6` 以及更新的版本。
 
 运行以下命令：
 
