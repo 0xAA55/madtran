@@ -295,8 +295,6 @@ builtin_rules = {
 	"不知道": "don't know",
 	"是": "is",
 	"个": "",
-	"呢": "",
-	"了": "",
 }
 
 exclusion_rules = {
@@ -550,9 +548,9 @@ def get_best_random_expl(word, **kwargs):
 		if no_seealsos:
 			break
 
-	# 如果相关词里也给不出候选项，则翻译失败，返回原单词。
+	# 如果相关词里也给不出候选项，但是这个字其实在字典里，只是释义都被去除了，则返回空串
 	if len(cand) == 0:
-		return word, False
+		return "", True
 
 	# 准备从候选项里挑选内容
 	if check_bool_kwargs('shortest'):
