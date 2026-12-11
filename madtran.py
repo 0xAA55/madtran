@@ -460,6 +460,8 @@ def get_best_random_expl(word, **kwargs):
 		return comments
 
 	# 检查内容是不是需要的
+	# 如果是需要的，就会调用 `add_to_cand()` 将释义加入候选项
+	# 如果不是，则直接返回。
 	def check_comment(cw, comment):
 		nonlocal seealsos, raw_comments
 		global pruned, extended, redirected, removed_expl
