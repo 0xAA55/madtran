@@ -747,9 +747,7 @@ def madtran(text, **kwargs):
 		for wl in search_range:
 			word = text[:wl]
 			tran, status = get_best_random_expl(word, **kwargs)
-			if status == False:
-				wl += 1
-			else:
+			if status:
 				trans += [(word, tran)]
 				text = text[wl:]
 				status = True
