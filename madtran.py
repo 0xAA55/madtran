@@ -316,6 +316,12 @@ builtin_rules = {
 	"呢": "",
 }
 
+exclusion_rules = {
+	"会": {"gathering"},
+	"得": {"contented"},
+	"有": {"-ful", "-ed", "-al"},
+}
+
 def is_particle(comment):
 	for checker in particle_checkers_starting:
 		if checker in comment:
@@ -357,6 +363,14 @@ def is_unrelated(text, comment):
 	for chkey, chcom in relation_checkers:
 		if chkey not in text and chcom in comment:
 			return True
+	return False
+
+def is_exclusion(text, comment):
+	try:
+		if comment in exclusion_rules[text]:
+			return True
+	except KeyError:
+		pass
 	return False
 
 def get_seealso(comment):
@@ -511,6 +525,10 @@ def get_best_random_expl(word, **kwargs):
 
 		# 去掉关联性匹配失败的内容
 		if is_unrelated(cw, comment):
+			return
+
+		# 去掉需要被排除的释义
+		if is_exclusion(cw, comment):
 			return
 
 		# 去掉其余不想要的内容
