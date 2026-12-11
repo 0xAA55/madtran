@@ -309,6 +309,13 @@ do_not_filter = [
 	"(completed action marker)"
 ]
 
+builtin_rules = {
+	"不知道": "don't know",
+	"是": "is",
+	"个": "",
+	"呢": "",
+}
+
 def is_particle(comment):
 	for checker in particle_checkers_starting:
 		if checker in comment:
@@ -647,7 +654,9 @@ def madtran(text, **kwargs):
 	except KeyError:
 		custom_rules = {}
 	fccr = {w[0] for w in custom_rules.keys()}
-	crw_sorted = sorted(custom_rules.keys(), key=len, reverse=True)
+	rules = builtin_rules.copy()
+	rules.update(custom_rules)
+	crw_sorted = sorted(rules.keys(), key=len, reverse=True)
 	def check_bool_kwargs(keyword):
 		global checked_options
 		checked_options |= {keyword}
@@ -709,7 +718,7 @@ def madtran(text, **kwargs):
 		crw_hit = False
 		for crw in crw_sorted:
 			if text.startswith(crw):
-				trans += [(crw, custom_rules[crw])]
+				trans += [(crw, rules[crw])]
 				text = text[len(crw):]
 				crw_hit = True
 				break
