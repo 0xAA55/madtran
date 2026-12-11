@@ -146,18 +146,40 @@ removed_expl = set()
 redirect_chosen = set()
 
 def remove_parenthesis(comment, parenthesis="()"):
-	result = ""
+	left, right = parenthesis
+	result = []
+	depth = 0
+	start = 0
+
 	while True:
-		cut = comment.split(parenthesis[0], 1)
-		result += cut[0] + " "
-		if len(cut) == 2:
-			try:
-				comment = cut[1].split(parenthesis[1], 1)[1] + " "
-			except IndexError:
-				break
+		lpos = comment.find(left, start)
+		rpos = comment.find(right, start)
+
+		if lpos < 0:
+			pos = rpos
+		elif rpos < 0:
+			pos = lpos
 		else:
+			pos = min(lpos, rpos)
+
+		if pos < 0:
+			if depth == 0:
+				result.append(comment[start:])
 			break
-	return result.replace("  ", " ").strip()
+
+		if depth == 0:
+			result.append(comment[start:pos])
+
+		if comment[pos] == left:
+			depth += 1
+		elif depth:
+			depth -= 1
+		else:
+			result.clear()
+
+		start = pos + 1
+
+	return "".join(result).replace("  ", " ").strip()
 
 def extract_quoteds(comment, quote = '"'):
 	a = comment.split('"')
