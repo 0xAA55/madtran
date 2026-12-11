@@ -242,7 +242,7 @@ unwant_checkers = [
 	'interjection indicating'
 ]
 relation_checkers = [('单', 'unit of ')]
-to_be_removed = ['fig.', 'lit.', 'sb ', 'sth ', ' sb', ' sth', 'to ', '...', '(completed action marker)' ]
+to_be_removed = ['fig.', 'lit.', 'sb ', 'sth ', ' sb', ' sth', 'to ', '...']
 to_be_removed_heading = [
 	'refers to ',
 	'marker of ',
@@ -305,15 +305,12 @@ mountain_name_hints = [
 	"Mt "
 ]
 
-do_not_filter = [
-	"(completed action marker)"
-]
-
 builtin_rules = {
 	"不知道": "don't know",
 	"是": "is",
 	"个": "",
 	"呢": "",
+	"了": "",
 }
 
 exclusion_rules = {
@@ -493,11 +490,10 @@ def get_best_random_expl(word, **kwargs):
 		before_prune = comment
 
 		# 去掉括弧里的内容，并截断逗号后面的内容
-		if comment not in do_not_filter:
-			comment = remove_parenthesis(comment, "()")
-			comment = remove_parenthesis(comment, "{}")
-			comment = comment.split(',', 1)[0].strip()
-			comment = comment.replace('  ', ' ')
+		comment = remove_parenthesis(comment, "()")
+		comment = remove_parenthesis(comment, "{}")
+		comment = comment.split(',', 1)[0].strip()
+		comment = comment.replace('  ', ' ')
 
 		# 如果整个释义里、不要的东西都删除后就莫得释义内容了，则从引号里的内容里寻找可能有用的内容。
 		if len(comment) == 0:
