@@ -937,7 +937,7 @@ if __name__ == '__main__':
 			try:
 				with redirect_std_streams(stdout=sys.stderr):
 					#return Caribe.caribe_corrector(text)
-					return askai(f'纠正以下英文句子的语法错误。无论如何也要纠正。仅输出纠正后的句子。对于语义不通的部分可以进行改写。\n\n{text}', apikey)
+					return askai(f'纠正以下英文句子的语法错误。无论如何也要纠正。仅输出纠正后的句子。对于语义不通的部分可以进行改写。禁止进行任何提问，只能输出经过你处理的句子。\n\n{text}', apikey)
 			except Exception as e:
 				if why_retry is None: why_retry = str(e)
 				retry += 1
