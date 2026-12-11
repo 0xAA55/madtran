@@ -19,6 +19,14 @@ AI语法纠正器：[Caribe](https://pypi.org/project/Caribe/)
 
 	pip install -r requirements.txt
 
+如果你的 Python 版本大于 3.12，你需要额外安装一个依赖：
+
+	pip install legacy-cgi
+
+## AI 纠正器
+
+需要你有一个 DeepSeek 的 API Key。将你的 API Key 以 apikey.txt 的形式，存储在与 `madtran.py` 相同的目录里。
+
 ## 注意事项
 
 使用谷歌翻译的过程中需要你的网络能够访问到谷歌。修改 `madtran.py` 第 11...13 行的代码，设置你自己的 http 或 socks 代理，默认使用 `localhost:1080`。
