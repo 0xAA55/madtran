@@ -23,20 +23,22 @@ AI语法纠正器：[Caribe](https://pypi.org/project/Caribe/)
 
 	pip install legacy-cgi
 
-## AI 纠正器
+## 注意事项
+
+使用谷歌翻译的过程中需要你的网络能够访问到谷歌。修改 `madtran.py` 第 12...15 行的代码，设置你自己的 http 或 socks 代理，默认使用 `localhost:1080`。
+*如果你没有 socks 代理，而是使用 VPN 形式的代理，或者路由器内置代理、TUN 虚拟网卡模式的代理，则应当将 `USE_PROXY` 设置为 `False`。*
+*如果不想使用谷歌翻译，可以尝试删除所有 `googletrans` 相关代码。*
+
+AI 语法纠正器使用的是 DeepSeek 方案。在以前用的是 `Caribe` 方案。
+
+### DeepSeek 方案（默认）
 
 需要你有一个 DeepSeek 的 API Key。将你的 API Key 以 apikey.txt 的形式，存储在与 `madtran.py` 相同的目录里。
 
-## 注意事项
-
-使用谷歌翻译的过程中需要你的网络能够访问到谷歌。修改 `madtran.py` 第 11...13 行的代码，设置你自己的 http 或 socks 代理，默认使用 `localhost:1080`。
-*如果你没有 socks 代理，而是使用 VPN 形式的代理，或者路由器内置代理，则应当将 `USE_PROXY` 设置为 `False`。*
-*如果不想使用谷歌翻译，可以尝试删除所有 `googletrans` 相关代码。*
-
-AI 语法纠正器使用的是 `Caribe` 方案，因此：
+### Caribe 方案（备用）
 *如果你的 Python 环境是使用 pyenv 在 Linux 环境搭建的（自己编译 Python），你需要有 `libsqlite3-dev` 或者 `sqlite3-devel`*
 *不推荐使用 pypy 解释器来运行此脚本，因为 `Caribe` 依赖 `torch`，而 pypy 安装 `torch` 非常折腾*
-*如果不想使用 AI 语法纠正器，可以尝试删除所有 `Caribe` 相关代码。*
+*你需要修改代码，找到 `#import Caribe`，删除最左边的 `#`；然后找到 `def get_corrected(text)` 函数，里面有一条注释的代码 `#return Caribe.caribe_corrector(text)`，删除最左边的 `#`即可。*
 
 ## 使用方法：
 
@@ -44,7 +46,7 @@ AI 语法纠正器使用的是 `Caribe` 方案，因此：
 
 	python madtran.py 测试翻译的句子
 
-初次运行时，Caribe 会需要下载它依赖的神经网络等内容。
+使用 Caribe 作为 AI 纠正器方案时，初次运行时，Caribe 会需要下载它依赖的神经网络等内容。
 每次翻译时，若同一个单词具有多个候选项，则会使用随机数进行随机抽选。
 
 ## 示例输出：
