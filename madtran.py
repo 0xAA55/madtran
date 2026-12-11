@@ -295,6 +295,7 @@ builtin_rules = {
 	"不知道": "don't know",
 	"是": "is",
 	"个": "",
+	"呢": "",
 }
 
 exclusion_rules = {
