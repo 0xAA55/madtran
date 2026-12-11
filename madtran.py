@@ -202,20 +202,6 @@ def lookup(word):
 		except KeyError:
 			pass
 
-def get_related_words(word):
-	related = set()
-	keys = list(cedict.keys() | ctdict.keys())
-	keys.sort(key=len)
-	curlen = len(word)
-	for key in keys:
-		if key.startswith(word) and key != word:
-			newlen = len(key)
-			if newlen > curlen and len(related) > 0:
-				break
-			related |= {key}
-			curlen = newlen
-	return related
-
 also_checkers = [ "variant of ", "equivalent of ", "equivalent: ", "see ", "see also ", "also written "]
 unwant_checkers = [
 	'CL:',
@@ -540,10 +526,10 @@ def get_best_random_expl(word, **kwargs):
 	for comment in try_match_pinyin(expl):
 		check_comment(word, comment)
 
+	# 如果没有符合条件的选项，则看看有没有合适的“另见”
+	# 先把“另见”里面与当前词相同的去除
 	p_relateds = set()
 	while len(cand) == 0:
-		# 如果没有符合条件的选项，则看看有没有合适的“另见”
-		# 先把“另见”里面与当前词相同的去除
 		no_seealsos = False
 		while len(cand) == 0:
 			# 去掉自己对自己的引用
@@ -561,28 +547,7 @@ def get_best_random_expl(word, **kwargs):
 				redirected |= {f"{word} -> {also}"}
 				for comment in try_match_pinyin(alsoexpl):
 					check_comment(also, comment)
-
-		# 如果还没有找到符合条件的选项（没有可用的 seealsos ）则找相关词
-		no_related = False
-		if len(cand) == 0:
-			relateds = get_related_words(word)
-			relateds -= p_relateds
-			if len(relateds) == 0:
-				no_related = True
-			else:
-				extended |= {(f'{word} -> {"、".join(list(relateds)[:8])}').strip()}
-				for related in relateds:
-					relatedexpl = lookup(related)
-					if relatedexpl is None:
-						print(f"无法查询的“关联”条目：{related}")
-						continue
-					for comment in try_match_pinyin(relatedexpl):
-						check_comment(related, comment)
-				no_seealsos = True if len(seealsos) == 0 else False
-			p_relateds |= set(relateds)
-
-		# 如果既没有“另见”条目，也没有关联词，则退出循环
-		if no_seealsos and no_related:
+		if no_seealsos:
 			break
 
 	# 如果相关词里也给不出候选项，则翻译失败，返回原单词。
