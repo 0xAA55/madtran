@@ -60,7 +60,10 @@ def askai(question, api_key):
 		json = data,
 		proxies=None
 	)
-	return response.json()['choices'][0]['message']['content']
+	try:
+		return response.json()['choices'][0]['message']['content']
+	except KeyError:
+		raise ValueError(str(response.json()))
 
 if __name__ == '__main__':
 	with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'apikey.txt'), 'r', encoding='utf-8') as k:
