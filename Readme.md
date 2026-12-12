@@ -19,13 +19,9 @@ AI语法纠正器：[Caribe](https://pypi.org/project/Caribe/)
 
 首先你要有 `Python 3.6` 以及更新的版本。
 
-运行以下命令：
+运行以下命令以安装需要的依赖项：
 
 	pip install -r requirements.txt
-
-如果你的 Python 版本大于 3.12，你需要额外安装一个依赖：
-
-	pip install legacy-cgi
 
 ## 注意事项
 
