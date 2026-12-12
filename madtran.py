@@ -85,15 +85,17 @@ from dictfix import (
 	builtin_dict,
 )
 
+def makepath(filename):
+	return os.path.join(os.path.dirname(os.path.realpath(__file__)), filename)
+
+cedict_url = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.zip"
+cedict_zipfile = makepath("cedict_1_0_ts_utf-8_mdbg.zip")
+cedict_member = "cedict_ts.u8"
+cedict_srcfile = makepath("cedict.txt")
+cedict_dbfile = makepath("madtran.db")
+cedict_parser = makepath("cedict_parse.py")
+
 if __name__ == '__main__':
-	cedict_url = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.zip"
-	def makepath(filename):
-		return os.path.join(os.path.dirname(os.path.realpath(__file__)), filename)
-	cedict_zipfile = makepath("cedict_1_0_ts_utf-8_mdbg.zip")
-	cedict_member = "cedict_ts.u8"
-	cedict_srcfile = makepath("cedict.txt")
-	cedict_dbfile = makepath("madtran.db")
-	cedict_parser = makepath("cedict_parse.py")
 	cedict_updated = False
 	if os.path.exists(cedict_zipfile) and time.time() - os.path.getmtime(cedict_zipfile) > 86400:
 		print("正在更新字典。")
