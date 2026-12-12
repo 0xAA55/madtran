@@ -371,6 +371,7 @@ def prune_place_name(comment):
 checked_options = set()
 
 def get_best_random_expl(word, **kwargs):
+	global redirected, redirect_chosen
 	def check_bool_kwargs(keyword):
 		global checked_options
 		checked_options |= {keyword}
@@ -467,7 +468,8 @@ def get_best_random_expl(word, **kwargs):
 			# 筛选需要的
 			cand |= {cmnt}
 			cand_from[cmnt] = cw # 反向查询
-			del removed_expl[remo] # 实际上没有被移除时，从“已移除项”里排除。
+			if remo in removed_expl:
+				del removed_expl[remo] # 实际上没有被移除时，从“已移除项”里排除。
 
 		if check_bool_kwargs('no-pinyin') == False:
 			if is_use_pinyin(comment):
