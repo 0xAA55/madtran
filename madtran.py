@@ -11,7 +11,7 @@ import requests
 from pypinyin import pinyin, Style
 
 class DatabaseError(Exception):
-    pass
+	pass
 
 USE_PROXY = True
 DEF_PROXY_TYPE = "socks5h"
