@@ -162,7 +162,6 @@ except sqlite3.OperationalError as e:
 	exit(1)
 
 pruned = set()
-extended = set()
 redirected = set()
 removed_expl = set()
 redirect_chosen = set()
@@ -346,7 +345,7 @@ def get_best_random_expl(word, **kwargs):
 		except KeyError:
 			return False
 
-	global pruned, extended, redirected, removed_expl, redirect_chosen
+	global pruned, redirected, removed_expl, redirect_chosen
 	scwords = {word}
 	scs = get_simplified(word)
 	if scs is not None:
@@ -390,7 +389,7 @@ def get_best_random_expl(word, **kwargs):
 	# 如果不是，则直接返回。
 	def check_comment(cw, comment):
 		nonlocal seealsos, raw_comments
-		global pruned, extended, redirected, removed_expl
+		global pruned, redirected, removed_expl
 
 		# 此处统计“已移除项”，在去掉括弧内容和逗号内容后，把释义先添加到“已移除项”里，在最后没有被排除的时候再排除。
 		remo = {f"{cw} -> {comment}"}
@@ -471,7 +470,6 @@ def get_best_random_expl(word, **kwargs):
 
 	# 如果没有符合条件的选项，则看看有没有合适的“另见”
 	# 先把“另见”里面与当前词相同的去除
-	p_relateds = set()
 	while len(cand) == 0:
 		no_seealsos = False
 		while len(cand) == 0:
@@ -860,7 +858,6 @@ if __name__ == '__main__':
 			except TypeError:
 				pass
 		if check_bool_options('verbose'):
-			show_comment(extended, "扩展查询：")
 			show_comment(removed_expl, "移除的字典释义：\n* ", '\n* ')
 			show_comment(redirected, "转义查询：")
 			show_comment(redirect_chosen, "采用的转义查询：")
