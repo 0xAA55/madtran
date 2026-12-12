@@ -191,6 +191,7 @@ def show_verbose():
 	for orig, wr_pr in pruned.items():
 		wr, pr = wr_pr
 		if orig not in removed_expl:
+			if len(pr) == 0: pr = '<空>'
 			pruned_s |= {f'{wr}：{orig} -> {pr}'}
 	removed_expl = {f'{wr} -> {ex}' for ex, wr in removed_expl.items()}
 	show_comment(removed_expl, "移除的字典释义：\n* ", '\n* ')
