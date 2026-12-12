@@ -99,10 +99,6 @@ if __name__ == '__main__':
 		print("正在更新字典。")
 		if os.path.exists(cedict_zipfile):
 			os.remove(cedict_zipfile)
-			if os.path.exists(cedict_member):
-				os.remove(cedict_member)
-				if os.path.exists(cedict_srcfile):
-					os.remove(cedict_srcfile)
 
 	if not os.path.exists(cedict_zipfile):
 		if USE_PROXY:
@@ -126,12 +122,16 @@ if __name__ == '__main__':
 			with open(cedict_zipfile, 'wb') as f:
 				resp.raw.decode_content = True
 				f.write(resp.content)
+			if os.path.exists(cedict_srcfile):
+				os.remove(cedict_srcfile)
 		else:
 			print(f"下载字典失败：{resp.status_code}：{resp.content}")
 			exit()
 
 	if not os.path.exists(cedict_srcfile):
 		import zipfile
+		if os.path.exists(cedict_member):
+			os.remove(cedict_member)
 		with zipfile.ZipFile(cedict_zipfile, 'r') as z:
 			z.extract(cedict_member)
 		os.rename(cedict_member, cedict_srcfile)
