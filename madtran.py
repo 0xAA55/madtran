@@ -164,10 +164,29 @@ except sqlite3.OperationalError as e:
 		print(e)
 		exit(1)
 
-pruned = set()
+pruned = dict()
 redirected = set()
-removed_expl = set()
+removed_expl = dict()
 redirect_chosen = set()
+
+def show_verbose():
+	global pruned, redirected, removed_expl, redirect_chosen
+	def show_comment(comset, prompt, delim='，'):
+		try:
+			if len(comset):
+				print(f"{prompt}{delim.join(sorted(list(comset)))}")
+		except TypeError:
+			pass
+	pruned_s = set()
+	for orig, wr_pr in pruned.items():
+		wr, pr = wr_pr
+		if orig not in removed_expl:
+			pruned_s |= {f'{wr}：{orig} -> {pr}'}
+	removed_expl = {f'{wr} -> {ex}' for ex, wr in removed_expl.items()}
+	show_comment(removed_expl, "移除的字典释义：\n* ", '\n* ')
+	show_comment(redirected, "转义查询：")
+	show_comment(redirect_chosen, "采用的转义查询：")
+	show_comment(pruned_s, "释义简化：\n* ", '\n* ')
 
 def get_entry(word):
 	rows = cur.execute("SELECT pron, comment FROM entry WHERE word=? ORDER BY pron, seq", (word,)).fetchall()
@@ -348,7 +367,6 @@ def get_best_random_expl(word, **kwargs):
 		except KeyError:
 			return False
 
-	global pruned, redirected, removed_expl, redirect_chosen
 	scwords = {word}
 	scs = get_simplified(word)
 	if scs is not None:
@@ -387,18 +405,49 @@ def get_best_random_expl(word, **kwargs):
 					comments.extend(comm)
 		return comments
 
+	# 删除释义中不需要的字符串内容
+	def get_pruned_comment(comment):
+		nonlocal raw_comments
+		try:
+			before_prune = raw_comments[comment]
+		except KeyError:
+			before_prune = comment
+
+		# 去掉括弧里的内容，并截断逗号后面的内容
+		comment = remove_parenthesis(comment, "()")
+		comment = remove_parenthesis(comment, "{}")
+		comment = comment.split(',', 1)[0].strip()
+		comment = comment.replace('  ', ' ')
+
+		# 根据规则进行简化
+		for wr in to_be_removed:
+			comment = comment.replace(wr, '')
+		for wr in to_be_removed_heading:
+			comment = comment.split(wr, 1)[0]
+
+		# 如果是地名，去掉不需要的部分
+		comment = prune_place_name(comment)
+
+		# 检测是否为山峰名字
+		if is_mountain(comment):
+			comment = get_starting_namelike_words(comment)
+		if before_prune != comment:
+			global pruned
+			pruned[before_prune] = (word, comment)
+		return comment
+
 	# 检查内容是不是需要的
 	# 如果是需要的，就会调用 `add_to_cand()` 将释义加入候选项
 	# 如果不是，则直接返回。
 	def check_comment(cw, comment):
 		nonlocal seealsos, raw_comments
-		global pruned, redirected, removed_expl
+		global redirected, removed_expl
 
 		# 此处统计“已移除项”，在去掉括弧内容和逗号内容后，把释义先添加到“已移除项”里，在最后没有被排除的时候再排除。
-		remo = {f"{cw} -> {comment}"}
+		remo = comment
 
 		# 对“非另见”的释义移除进行提示。
-		if cw == word: removed_expl |= remo
+		if cw == word: removed_expl[remo] = cw
 
 		def add_to_cand(cmnt):
 			nonlocal cand, cand_from
@@ -406,12 +455,13 @@ def get_best_random_expl(word, **kwargs):
 			# 筛选需要的
 			cand |= {cmnt}
 			cand_from[cmnt] = cw # 反向查询
-			removed_expl -= remo # 实际上没有被移除时，从“已移除项”里排除。
+			del removed_expl[remo] # 实际上没有被移除时，从“已移除项”里排除。
 
 		if check_bool_kwargs('no-pinyin') == False:
 			if is_use_pinyin(comment):
 				raw_comments[wpyn] = comment
-				add_to_cand(wpyn)
+				if not is_exclusion(cw, wpyn):
+					add_to_cand(wpyn)
 				return
 
 		# 提取引号里的内容
@@ -419,12 +469,6 @@ def get_best_random_expl(word, **kwargs):
 
 		# 记录原始释义
 		before_prune = comment
-
-		# 去掉括弧里的内容，并截断逗号后面的内容
-		comment = remove_parenthesis(comment, "()")
-		comment = remove_parenthesis(comment, "{}")
-		comment = comment.split(',', 1)[0].strip()
-		comment = comment.replace('  ', ' ')
 
 		# 如果整个释义里、不要的东西都删除后就莫得释义内容了，则从引号里的内容里寻找可能有用的内容。
 		if len(comment) == 0:
@@ -434,6 +478,8 @@ def get_best_random_expl(word, **kwargs):
 		else:
 			raw_comments[comment] = before_prune
 
+		comment = get_pruned_comment(before_prune)
+
 		# 去掉“particle”类型的解释，即语素描述
 		if is_particle(comment):
 			return
@@ -442,22 +488,15 @@ def get_best_random_expl(word, **kwargs):
 		seealso = get_seealso(comment)
 		if len(seealso):
 			seealsos |= seealso
-			removed_expl -= remo
+			del removed_expl[remo]
 			return
-
-		# 如果是地名，去掉不需要的部分
-		comment = prune_place_name(comment)
-
-		# 检测是否为山峰名字
-		if is_mountain(comment):
-			comment = get_starting_namelike_words(comment)
 
 		# 去掉关联性匹配失败的内容
 		if is_unrelated(cw, comment):
 			return
 
 		# 去掉需要被排除的释义
-		if is_exclusion(cw, comment):
+		if is_exclusion(cw, comment) or is_exclusion(cw, before_prune):
 			return
 
 		# 去掉其余不想要的内容
@@ -518,19 +557,6 @@ def get_best_random_expl(word, **kwargs):
 	except KeyError:
 		pass
 
-	# 挑选后，删除不需要的字符串内容
-	try:
-		before_prune = raw_comments[chcom]
-	except KeyError:
-		before_prune = chcom
-	for wr in to_be_removed:
-		chcom = chcom.replace(wr, '')
-	for wr in to_be_removed_heading:
-		#if chcom.startswith(wr):
-		#	chcom = chcom[len(wr):].strip()
-		chcom = chcom.split(wr, 1)[0]
-	if before_prune != chcom:
-		pruned |= {f"{word}：{before_prune} -> {chcom}"}
 	return chcom, True
 
 punct_replace_rule = {
@@ -815,6 +841,8 @@ if __name__ == '__main__':
 		if not clean_output:
 			print(f"原文：{text}")
 			print("原始结果：<空>")
+			if check_bool_options('verbose'):
+				show_verbose()
 		exit()
 
 	if USE_PROXY:
@@ -854,17 +882,8 @@ if __name__ == '__main__':
 	if not clean_output:
 		print("已完成莽夫式翻译。")
 		print(f"原文：{text}")
-		def show_comment(comset, prompt, delim='，'):
-			try:
-				if len(comset):
-					print(f"{prompt}{delim.join(sorted(list(comset)))}")
-			except TypeError:
-				pass
 		if check_bool_options('verbose'):
-			show_comment(removed_expl, "移除的字典释义：\n* ", '\n* ')
-			show_comment(redirected, "转义查询：")
-			show_comment(redirect_chosen, "采用的转义查询：")
-			show_comment(pruned, "释义简化：\n* ", '\n* ')
+			show_verbose()
 		print(f"莽夫式翻译结果：\n{tranwords}")
 
 	if check_bool_options('no-ai') == False:
