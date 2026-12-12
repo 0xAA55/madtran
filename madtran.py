@@ -309,6 +309,7 @@ builtin_dict = {
 	"大姐姐": {"da4 jie3 jie5": ["elder sister"]},
 	"死不了": {"si3 bu4 liao3": ["won't die"]},
 	"死死的": {"si3 si3 de5": ["inflexible", "extremely", "rigid"]},
+	"帽子叔叔": {"mao4 zi5 shu1 shu5": ["boys in blue", "Uncle Hat"]},
 }
 
 for word, builtin_pron_comments in builtin_dict.items():
