@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*
 import os
+import sys
 import json
 import sqlite3
 
@@ -135,39 +136,42 @@ if __name__ == '__main__':
 	with open("tedict.json", "w", encoding="utf-8") as fw:
 		json.dump(tedict, fw, indent=4, ensure_ascii=False)
 
-	con = sqlite3.connect("madtran.db")
+	dbfile = sys.argv[1] if len(sys.argv) > 1 else "madtran.db"
+	if os.path.exists(dbfile):
+		os.remove(dbfile)
+	con = sqlite3.connect(dbfile)
 	cur = con.cursor()
-	cur.execute("DROP TABLE IF EXISTS ctdict")
-	cur.execute("DROP TABLE IF EXISTS cedict")
-	cur.execute("DROP TABLE IF EXISTS tedict")
-	cur.execute("DROP TABLE IF EXISTS firstchars")
-	cur.execute("DROP TABLE IF EXISTS metadata")
-	cur.execute("CREATE TABLE ctdict(tc TEXT PRIMARY KEY NOT NULL, sc TEXT NOT NULL)")
-	cur.execute("CREATE TABLE cedict(sc TEXT PRIMARY KEY NOT NULL, scdata TEXT NOT NULL)")
-	cur.execute("CREATE TABLE tedict(tc TEXT PRIMARY KEY NOT NULL, tcdata TEXT NOT NULL)")
-	cur.execute("CREATE TABLE firstchars(chr TEXT PRIMARY KEY NOT NULL)")
-	cur.execute("CREATE TABLE metadata(key TEXT PRIMARY KEY NOT NULL, value INT NOT NULL)")
-	try:
-		cur.execute("CREATE TABLE zipart(zi TEXT PRIMARY KEY NOT NULL, ids TEXT NOT NULL)")
-		zi_parts = load_zipart()
-		for zi, ids in zi_parts.items():
-			cur.execute("INSERT INTO zipart(zi, ids) VALUES(?,?)", (zi, '\t'.join(ids)))
-	except sqlite3.OperationalError as e:
-		if str(e) == 'table zipart already exists':
-			pass
-		else:
-			raise e
-	for tc, sc in ctdict.items():
-		cur.execute("INSERT INTO ctdict(tc,sc) VALUES(?,?)", (tc, '\n'.join(list(sc))))
+	cur.execute("PRAGMA journal_mode=OFF")
+	cur.execute("PRAGMA synchronous=OFF")
+	cur.execute("CREATE TABLE entry(word TEXT NOT NULL, pron TEXT NOT NULL COLLATE NOCASE, seq INT NOT NULL, comment TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'cedict', PRIMARY KEY(word, pron, seq)) WITHOUT ROWID")
+	cur.execute("CREATE TABLE t2s(tc TEXT NOT NULL, sc TEXT NOT NULL, PRIMARY KEY(tc, sc)) WITHOUT ROWID")
+	cur.execute("CREATE TABLE tedict(tc TEXT NOT NULL, tcdata TEXT NOT NULL, PRIMARY KEY(tc)) WITHOUT ROWID")
+	cur.execute("CREATE TABLE firstchars(chr TEXT PRIMARY KEY NOT NULL) WITHOUT ROWID")
+	cur.execute("CREATE TABLE zipart(zi TEXT NOT NULL, seq INT NOT NULL, ids TEXT NOT NULL, PRIMARY KEY(zi, seq)) WITHOUT ROWID")
+	cur.execute("CREATE TABLE metadata(key TEXT PRIMARY KEY NOT NULL, value INT NOT NULL) WITHOUT ROWID")
+	cur.execute("PRAGMA user_version = 2")
+	# 记下哪些释义来自 builtin_dict，写库时标 source
+	builtin_comments = set()
+	for word, builtin_pron_comments in builtin_dict.items():
+		for pron, comments in builtin_pron_comments.items():
+			for comment in comments:
+				builtin_comments |= {(word, pron, comment)}
 	splitter = '/'
-	for sc, scdata in cedict.items():
-		cur.execute("INSERT INTO cedict(sc,scdata) VALUES(?,?)", (sc, '\n'.join([f'{k}\t{splitter.join(v)}' for k, v in scdata.items()])))
-	for tc, tcdata in tedict.items():
-		cur.execute("INSERT INTO tedict(tc,tcdata) VALUES(?,?)", (tc, '\n'.join([f'{k}\t{splitter.join(v)}' for k, v in tcdata.items()])))
-	for ch in firstchars:
-		cur.execute("INSERT INTO firstchars(chr) VALUES(?)", (ch))
-	cur.execute("INSERT INTO metadata(key,value) VALUES(?,?)", ('cedict_maxkeylen', cedict_maxkeylen))
-	cur.execute("INSERT INTO metadata(key,value) VALUES(?,?)", ('tedict_maxkeylen', tedict_maxkeylen))
+	cur.executemany("INSERT OR IGNORE INTO entry(word, pron, seq, comment, source) VALUES(?,?,?,?,?)",
+		[(sc, pron, seq, comment, 'builtin' if (sc, pron, comment) in builtin_comments else 'cedict')
+			for sc, scdata in cedict.items()
+			for pron, comments in scdata.items()
+			for seq, comment in enumerate(dict.fromkeys(comments))])
+	cur.executemany("INSERT OR IGNORE INTO t2s(tc, sc) VALUES(?,?)",
+		[(tc, sc) for tc, scs in ctdict.items() for sc in scs])
+	cur.executemany("INSERT INTO tedict(tc, tcdata) VALUES(?,?)",
+		[(tc, '\n'.join([f'{k}\t{splitter.join(v)}' for k, v in tcdata.items()])) for tc, tcdata in tedict.items()])
+	cur.executemany("INSERT INTO firstchars(chr) VALUES(?)", [(ch,) for ch in firstchars])
+	for zi, ids in load_zipart().items():
+		cur.executemany("INSERT INTO zipart(zi, seq, ids) VALUES(?,?,?)",
+			[(zi, seq, part) for seq, part in enumerate(ids)])
+	cur.executemany("INSERT INTO metadata(key, value) VALUES(?,?)",
+		[('schema_version', 2), ('cedict_maxkeylen', cedict_maxkeylen), ('tedict_maxkeylen', tedict_maxkeylen)])
 	con.commit()
 
 	ctdict ={tc: list(scs) for tc, scs in ctdict.items()}

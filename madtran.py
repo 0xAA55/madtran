@@ -94,7 +94,7 @@ if __name__ == '__main__':
 	cedict_srcfile = makepath("cedict.txt")
 	cedict_dbfile = makepath("madtran.db")
 	cedict_parser = makepath("cedict_parse.py")
-	cedict_updated = False;
+	cedict_updated = False
 	if os.path.exists(cedict_zipfile) and time.time() - os.path.getmtime(cedict_zipfile) > 86400:
 		print("正在更新字典。")
 		if os.path.exists(cedict_zipfile):
@@ -137,23 +137,27 @@ if __name__ == '__main__':
 		os.rename(cedict_member, cedict_srcfile)
 		cedict_updated = True
 
-	if cedict_updated:
+	dictfix_updated = False
+	dictfix_file = makepath("dictfix.py")
+	if os.path.exists(dictfix_file) and os.path.exists(cedict_dbfile) and os.path.getmtime(dictfix_file) > os.path.getmtime(cedict_dbfile):
+		dictfix_updated = True
+
+	db_missing = not os.path.exists(cedict_dbfile)
+
+	if cedict_updated or dictfix_updated or db_missing:
 		import subprocess
 		print("正在解析CEDict")
 		subprocess.run([sys.executable, cedict_parser, cedict_dbfile])
 
 import sqlite3
-con = sqlite3.connect(cedict_dbfile)
-cur = con.cursor()
 try:
-	ctdict = {k: set(v.split('\n')) for k, v in cur.execute("SELECT * FROM ctdict").fetchall()}
-	cedict = {k: {kp:kc.split('/') for kp, kc in [p_c.split('\t') for p_c in v.split('\n')]} for k, v in cur.execute("SELECT * FROM cedict").fetchall()}
-	zipart = {k: v.split('\t') for k, v in cur.execute("SELECT * FROM zipart").fetchall()}
-	firstchars = {t[0] for t in cur.execute("SELECT * FROM firstchars").fetchall()}
-	cedict_maxkeylen = cur.execute("SELECT * FROM metadata WHERE key='cedict_maxkeylen'").fetchall()[0][1]
+	con = sqlite3.connect('file:' + cedict_dbfile.replace('\\', '/') + '?mode=ro', uri=True)
+	cur = con.cursor()
+	cedict_maxkeylen = cur.execute("SELECT value FROM metadata WHERE key='cedict_maxkeylen'").fetchall()[0][0]
 except sqlite3.OperationalError as e:
-	print(f'Size of database: {os.path.getsize(cedict_dbfile)}')
-	os.remove(cedict_dbfile)
+	if os.path.exists(cedict_dbfile):
+		print(f'Size of database: {os.path.getsize(cedict_dbfile)}')
+		os.remove(cedict_dbfile)
 	print(e)
 	exit(1)
 
@@ -162,6 +166,33 @@ extended = set()
 redirected = set()
 removed_expl = set()
 redirect_chosen = set()
+
+def get_entry(word):
+	rows = cur.execute("SELECT pron, comment FROM entry WHERE word=? ORDER BY pron, seq", (word,)).fetchall()
+	if len(rows) == 0:
+		return None
+	expl = {}
+	for pron, comment in rows:
+		if pron in expl:
+			expl[pron].append(comment)
+		else:
+			expl[pron] = [comment]
+	return expl
+
+def get_simplified(word):
+	rows = cur.execute("SELECT sc FROM t2s WHERE tc=?", (word,)).fetchall()
+	if len(rows) == 0:
+		return None
+	return {r[0] for r in rows}
+
+def is_first_char(ch):
+	return cur.execute("SELECT 1 FROM firstchars WHERE chr=? LIMIT 1", (ch,)).fetchone() is not None
+
+def get_zipart(ch):
+	rows = cur.execute("SELECT ids FROM zipart WHERE zi=? ORDER BY seq", (ch,)).fetchall()
+	if len(rows) == 0:
+		return None
+	return [r[0] for r in rows]
 
 def remove_parenthesis(comment, parenthesis="()"):
 	left, right = parenthesis
@@ -210,15 +241,13 @@ def get_starting_nonascii(comment):
 	return comment
 
 def lookup(word):
-	try:
-		scwords = ctdict[word]
-	except KeyError:
+	scwords = get_simplified(word)
+	if scwords is None:
 		scwords = [word]
 	for word in scwords:
-		try:
-			return cedict[word]
-		except KeyError:
-			pass
+		expl = get_entry(word)
+		if expl is not None:
+			return expl
 
 def is_particle(comment):
 	for checker in particle_checkers_starting:
@@ -288,11 +317,11 @@ def get_seealso(comment):
 
 	# 找到“另见”后，把繁中的部分翻译为简中，并返回。
 	for word in also:
-		try:
-			alsos |= ctdict[word]
-		except KeyError:
-			if word in cedict:
-				alsos |= {word}
+		scs = get_simplified(word)
+		if scs is not None:
+			alsos |= scs
+		elif get_entry(word) is not None:
+			alsos |= {word}
 	return alsos
 
 def prune_place_name(comment):
@@ -319,10 +348,9 @@ def get_best_random_expl(word, **kwargs):
 
 	global pruned, extended, redirected, removed_expl, redirect_chosen
 	scwords = {word}
-	try:
-		scwords |= ctdict[word]
-	except KeyError:
-		pass
+	scs = get_simplified(word)
+	if scs is not None:
+		scwords |= scs
 	expl = lookup(word)
 	if expl is None:
 		return word, False
@@ -561,18 +589,18 @@ def madtran(text, **kwargs):
 		except KeyError:
 			return False
 	def do_dismantle(ch):
-		try:
-			dismantle = random.choice(zipart[ch])
-			dismantle = remove_parenthesis(dismantle, '()')
-			dismantle = remove_parenthesis(dismantle, '{}')
-			dismantle = dismantle.replace('#', '')
-			dismantle = dismantle.strip()
-			if len(dismantle) == 0:
-				return ch
-			else:
-				return dismantle
-		except KeyError:
+		ziparts = get_zipart(ch)
+		if ziparts is None:
 			return ch
+		dismantle = random.choice(ziparts)
+		dismantle = remove_parenthesis(dismantle, '()')
+		dismantle = remove_parenthesis(dismantle, '{}')
+		dismantle = dismantle.replace('#', '')
+		dismantle = dismantle.strip()
+		if len(dismantle) == 0:
+			return ch
+		else:
+			return dismantle
 	# 根据可能的词语长度，截取输入的句子来查字典找释义。
 	if check_bool_kwargs("by-char"):
 		search_range = range(cedict_maxkeylen + 1)
@@ -590,8 +618,8 @@ def madtran(text, **kwargs):
 		text = dismantled
 	while len(text):
 		# 过滤标点符号等字典里没有的东西
-		if text[0] not in firstchars and text[0] not in fccr:
-			if text[0] not in zipart:
+		if not is_first_char(text[0]) and text[0] not in fccr:
+			if get_zipart(text[0]) is None:
 				# 英文或者标点符号等，直接略过
 				word = text[0]
 				trans += [(word, full2half(word))]
