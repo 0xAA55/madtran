@@ -13,7 +13,7 @@
 
 CEDICT - Copyright (C) 1997, 1998 Paul Andrew Denisowski
 
-AI语法纠正器：[Caribe](https://pypi.org/project/Caribe/)
+AI语法纠正器：[DeepSeek](https://platform.deepseek.com/)（默认方案，需要 API Key）；备用 [Caribe](https://pypi.org/project/Caribe/)（本地运行，不需要 Key）
 
 ## 安装依赖项：
 
