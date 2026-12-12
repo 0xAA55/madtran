@@ -160,8 +160,9 @@ except sqlite3.OperationalError as e:
 	if os.path.exists(cedict_dbfile):
 		print(f'Size of database: {os.path.getsize(cedict_dbfile)}')
 		os.remove(cedict_dbfile)
-	print(e)
-	exit(1)
+	if __name__ == '__main__':
+		print(e)
+		exit(1)
 
 pruned = set()
 redirected = set()
