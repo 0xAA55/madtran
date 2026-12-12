@@ -6,8 +6,12 @@ import sys
 import json
 import time
 import random
-from pypinyin import pinyin, Style
+import sqlite3
 import requests
+from pypinyin import pinyin, Style
+
+class DatabaseError(Exception):
+    pass
 
 USE_PROXY = True
 DEF_PROXY_TYPE = "socks5h"
@@ -95,7 +99,7 @@ cedict_srcfile = makepath("cedict.txt")
 cedict_dbfile = makepath("madtran.db")
 cedict_parser = makepath("cedict_parse.py")
 
-if __name__ == '__main__':
+def update_database():
 	cedict_updated = False
 	if os.path.exists(cedict_zipfile) and time.time() - os.path.getmtime(cedict_zipfile) > 86400:
 		print("正在更新字典。")
@@ -151,18 +155,24 @@ if __name__ == '__main__':
 		print("正在解析CEDict")
 		subprocess.run([sys.executable, cedict_parser, cedict_dbfile])
 
-import sqlite3
-try:
-	con = sqlite3.connect('file:' + cedict_dbfile.replace('\\', '/') + '?mode=ro', uri=True)
-	cur = con.cursor()
-	cedict_maxkeylen = cur.execute("SELECT value FROM metadata WHERE key='cedict_maxkeylen'").fetchall()[0][0]
-except sqlite3.OperationalError as e:
-	if os.path.exists(cedict_dbfile):
-		print(f'Size of database: {os.path.getsize(cedict_dbfile)}')
-		os.remove(cedict_dbfile)
-	if __name__ == '__main__':
-		print(e)
-		exit(1)
+if __name__ == '__main__':
+	update_database()
+
+retry = 3
+while retry:
+	try:
+		con = sqlite3.connect('file:' + cedict_dbfile.replace('\\', '/') + '?mode=ro', uri=True)
+		cur = con.cursor()
+		cedict_maxkeylen = cur.execute("SELECT value FROM metadata WHERE key='cedict_maxkeylen'").fetchall()[0][0]
+		break
+	except sqlite3.OperationalError as e:
+		if os.path.exists(cedict_dbfile):
+			print(f'Size of database: {os.path.getsize(cedict_dbfile)}')
+			os.remove(cedict_dbfile)
+			update_database()
+		retry -= 1
+		if retry == 0:
+			raise DatabaseError(e)
 
 pruned = dict()
 redirected = set()
