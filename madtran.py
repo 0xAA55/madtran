@@ -191,17 +191,6 @@ def get_starting_nonascii(comment):
 			return comment[:i]
 	return comment
 
-def lookup(word):
-	try:
-		scwords = ctdict[word]
-	except KeyError:
-		scwords = [word]
-	for word in scwords:
-		try:
-			return cedict[word]
-		except KeyError:
-			pass
-
 also_checkers = [ "variant of ", "equivalent of ", "equivalent: ", "see ", "see also ", "also written "]
 unwant_checkers = [
 	'CL:',
@@ -303,6 +292,33 @@ exclusion_rules = {
 	"得": {"contented"},
 	"有": {"-ful", "-ed", "-al"},
 }
+
+builtin_dict = {
+	"CPU": {"C P U": ["CPU", "PUA"]},
+}
+
+for word, builtin_pron_comments in builtin_dict.items():
+	if word in cedict:
+		existing_pron_comments = cedict[word]
+		for builtin_pron, builtin_comments in builtin_pron_comments.items():
+			if builtin_pron in existing_pron_comments:
+				existing_pron_comments[builtin_pron].append(builtin_comments)
+			else:
+				existing_pron_comments[builtin_pron] = builtin_comments
+		cedict[word] = existing_pron_comments
+	else:
+		cedict[word] = builtin_pron_comments
+
+def lookup(word):
+	try:
+		scwords = ctdict[word]
+	except KeyError:
+		scwords = [word]
+	for word in scwords:
+		try:
+			return cedict[word]
+		except KeyError:
+			pass
 
 def is_particle(comment):
 	for checker in particle_checkers_starting:
