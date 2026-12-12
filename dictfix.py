@@ -92,13 +92,12 @@ mountain_name_hints = [
 ]
 
 builtin_rules = {
-	"个": "",
-	"呢": "",
 }
 
 exclusion_rules = {
-	"会": {"gathering"},
 	"得": {"contented"},
+	"个": {"individual"},
+	"会": {"gathering", "union"},
 	"有": {"-ful", "-ed", "-al"},
 	"是": {"correct", "right", "true", "very well"},
 	"之": {"him", "her", "it"},
@@ -108,6 +107,7 @@ exclusion_rules = {
 	"PUA": {"a person who does so"},
 	"屁": {"nonsense", "what", "a damn thing"},
 	"克": {"to be able to", "to subdue", "to restrain", "to overcome", "to overthrow"},
+	"呢": {"used mark a slight pause or emphasis in speech", "indicating that a state or situation still holds", "ne"},
 }
 
 builtin_dict = {
