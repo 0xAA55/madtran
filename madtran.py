@@ -302,7 +302,7 @@ for word, builtin_pron_comments in builtin_dict.items():
 		existing_pron_comments = cedict[word]
 		for builtin_pron, builtin_comments in builtin_pron_comments.items():
 			if builtin_pron in existing_pron_comments:
-				existing_pron_comments[builtin_pron].append(builtin_comments)
+				existing_pron_comments[builtin_pron] += builtin_comments
 			else:
 				existing_pron_comments[builtin_pron] = builtin_comments
 		cedict[word] = existing_pron_comments
