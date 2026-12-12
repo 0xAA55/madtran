@@ -976,6 +976,8 @@ if __name__ == '__main__':
 			print(f"纠正后：{corrected}")
 			if translated_co == text or translated_co == f'{text}。':
 				print('谷歌翻译的结果和原文一致。')
+			elif translated_co == translated_nc:
+				print('谷歌翻译的结果和纠正前翻译的结果一致。')
 			else:
 				print(f"谷歌翻译：{translated_co}")
 		else:
