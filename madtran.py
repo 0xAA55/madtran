@@ -346,7 +346,7 @@ def get_seealso(comment):
 	return alsos
 
 def prune_place_name(comment):
-	if comment[0].isupper() == False:
+	if len(comment) == 0 or comment[0].isupper() == False:
 		return comment
 	words = comment.split(' ')
 	ret = []
