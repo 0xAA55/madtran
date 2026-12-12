@@ -290,15 +290,25 @@ exclusion_rules = {
 	"得": {"contented"},
 	"有": {"-ful", "-ed", "-al"},
 	"是": {"correct", "right", "true", "very well"},
-    "之": {"him", "her", "it"},
+	"之": {"him", "her", "it"},
+	"的": {"one made of leather", "a waiter", "new one"},
+	"把": {"handlebar"},
+	"死": {"impassable", "uncrossable", "inflexible", "rigid", "extremely", "damned"},
+	"PUA": {"a person who does so"},
+	"屁": {"nonsense", "what", "a damn thing"},
+	"克": {"to be able to", "to subdue", "to restrain", "to overcome", "to overthrow"},
 }
 
 builtin_dict = {
 	"是": {"shi4": ["is"]},
 	"之": {"zhi1": ["~'s"]},
+	"死": {"si3": ["dead"]},
+	"莽夫": {"mang3 fu1": ["brute"]},
 	"CPU": {"C P U": ["CPU", "PUA"]},
 	"不知道": {"bu4 zhi1 dao4": ["don't know"]},
 	"大姐姐": {"da4 jie3 jie5": ["elder sister"]},
+	"死不了": {"si3 bu4 liao3": ["won't die"]},
+	"死死的": {"si3 si3 de5": ["inflexible", "extremely", "rigid"]},
 }
 
 for word, builtin_pron_comments in builtin_dict.items():
