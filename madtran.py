@@ -99,8 +99,10 @@ cedict_srcfile = makepath("cedict.txt")
 cedict_dbfile = makepath("madtran.db")
 cedict_parser = makepath("cedict_parse.py")
 
-def update_database():
+def update_database(force = False):
 	cedict_updated = False
+	if force:
+		os.remove(cedict_dbfile)
 	if os.path.exists(cedict_zipfile) and time.time() - os.path.getmtime(cedict_zipfile) > 86400:
 		print("正在更新字典。")
 		if os.path.exists(cedict_zipfile):
@@ -156,7 +158,7 @@ def update_database():
 		subprocess.run([sys.executable, cedict_parser, cedict_dbfile])
 
 if __name__ == '__main__':
-	update_database()
+	update_database(False)
 
 retry = 3
 while retry:
@@ -168,8 +170,7 @@ while retry:
 	except sqlite3.OperationalError as e:
 		if os.path.exists(cedict_dbfile):
 			print(f'Size of database: {os.path.getsize(cedict_dbfile)}')
-			os.remove(cedict_dbfile)
-			update_database()
+			update_database(True)
 		retry -= 1
 		if retry == 0:
 			raise DatabaseError(e)
