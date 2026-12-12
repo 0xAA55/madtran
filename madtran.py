@@ -290,10 +290,12 @@ exclusion_rules = {
 	"得": {"contented"},
 	"有": {"-ful", "-ed", "-al"},
 	"是": {"correct", "right", "true", "very well"},
+    "之": {"him", "her", "it"},
 }
 
 builtin_dict = {
 	"是": {"shi4": ["is"]},
+	"之": {"zhi1": ["~'s"]},
 	"CPU": {"C P U": ["CPU", "PUA"]},
 	"不知道": {"bu4 zhi1 dao4": ["don't know"]},
 	"大姐姐": {"da4 jie3 jie5": ["elder sister"]},
