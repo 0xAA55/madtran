@@ -4,6 +4,23 @@ import os
 import json
 import sqlite3
 
+from dictfix import (
+	also_checkers,
+	unwant_checkers,
+	relation_checkers,
+	to_be_removed,
+	to_be_removed_heading,
+	to_remove_ending_punctuations,
+	particle_checkers_starting,
+	particle_checkers_ending,
+	rule_for_using_pinyin,
+	place_name_hints,
+	mountain_name_hints,
+	builtin_rules,
+	exclusion_rules,
+	builtin_dict,
+)
+
 def load_zipart():
 	zi_parts = {}
 	with open(os.path.join("ids_db", "ids_lv2.txt"), "r", encoding="utf-8") as fr:
@@ -98,6 +115,19 @@ if __name__ == '__main__':
 			firstchars |= {sc[0]}
 			cedict_maxkeylen = max(cedict_maxkeylen, len(sc))
 			tedict_maxkeylen = max(tedict_maxkeylen, len(tc))
+
+		for word, builtin_pron_comments in builtin_dict.items():
+			cedict_maxkeylen = max(cedict_maxkeylen, len(word))
+			if word in cedict:
+				existing_pron_comments = cedict[word]
+				for builtin_pron, builtin_comments in builtin_pron_comments.items():
+					if builtin_pron in existing_pron_comments:
+						existing_pron_comments[builtin_pron] += builtin_comments
+					else:
+						existing_pron_comments[builtin_pron] = builtin_comments
+				cedict[word] = existing_pron_comments
+			else:
+				cedict[word] = builtin_pron_comments
 
 	with open("cedict.json", "w", encoding="utf-8") as fw:
 		json.dump(cedict, fw, indent=4, ensure_ascii=False)
