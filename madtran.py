@@ -92,88 +92,126 @@ from dictfix import (
 def makepath(filename):
 	return os.path.join(os.path.dirname(os.path.realpath(__file__)), filename)
 
-cedict_url = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.zip"
-cedict_zipfile = makepath("cedict_1_0_ts_utf-8_mdbg.zip")
-cedict_member = "cedict_ts.u8"
-cedict_srcfile = makepath("cedict.txt")
-cedict_dbfile = makepath("madtran.db")
-cedict_parser = makepath("cedict_parse.py")
 
-def update_database(force = False):
-	cedict_updated = False
-	if force:
-		os.remove(cedict_dbfile)
-	if os.path.exists(cedict_zipfile) and time.time() - os.path.getmtime(cedict_zipfile) > 86400:
-		print("正在更新字典。")
-		if os.path.exists(cedict_zipfile):
-			os.remove(cedict_zipfile)
+class MadtranDict():
+	def __init__(self):
+		self.url = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.zip"
+		self.zipfile = makepath("cedict_1_0_ts_utf-8_mdbg.zip")
+		self.member = "cedict_ts.u8"
+		self.srcfile = makepath("cedict.txt")
+		self.dbfile = makepath("madtran.db")
+		self.parser = makepath("cedict_parse.py")
+		self.dictfix_file = makepath("dictfix.py")
+		self.con = None
+		self.cur = None
+		self.maxkeylen = 0
 
-	if not os.path.exists(cedict_zipfile):
-		if USE_PROXY:
-			proxies = {
-				"http": HTTP_PROXY,
-				"https": HTTPS_PROXY
-			}
-			resp = None
-			try:
-				resp = requests.get(cedict_url, proxies=proxies)
-			except requests.exceptions.ConnectionError as ec:
-				print("下载中英字典过程中发生代理连接失败，尝试无代理连接。")
-		if resp is None:
-			try:
-				resp = requests.get(cedict_url)
-			except:
-				print("下载中英字典失败，HTTP连接失败。")
+	def update_database(self, force = False):
+		cedict_updated = False
+		if force:
+			os.remove(self.dbfile)
+		if os.path.exists(self.zipfile) and time.time() - os.path.getmtime(self.zipfile) > 86400:
+			print("正在更新字典。")
+			if os.path.exists(self.zipfile):
+				os.remove(self.zipfile)
+
+		if not os.path.exists(self.zipfile):
+			if USE_PROXY:
+				proxies = {
+					"http": HTTP_PROXY,
+					"https": HTTPS_PROXY
+				}
+				resp = None
+				try:
+					resp = requests.get(self.url, proxies=proxies)
+				except requests.exceptions.ConnectionError as ec:
+					print("下载中英字典过程中发生代理连接失败，尝试无代理连接。")
+			if resp is None:
+				try:
+					resp = requests.get(self.url)
+				except:
+					print("下载中英字典失败，HTTP连接失败。")
+					exit()
+			if 200 <= resp.status_code < 300:
+				print("下载字典成功。")
+				with open(self.zipfile, 'wb') as f:
+					resp.raw.decode_content = True
+					f.write(resp.content)
+				if os.path.exists(self.srcfile):
+					os.remove(self.srcfile)
+			else:
+				print(f"下载字典失败：{resp.status_code}：{resp.content}")
 				exit()
-		if 200 <= resp.status_code < 300:
-			print("下载字典成功。")
-			with open(cedict_zipfile, 'wb') as f:
-				resp.raw.decode_content = True
-				f.write(resp.content)
-			if os.path.exists(cedict_srcfile):
-				os.remove(cedict_srcfile)
-		else:
-			print(f"下载字典失败：{resp.status_code}：{resp.content}")
-			exit()
 
-	if not os.path.exists(cedict_srcfile):
-		import zipfile
-		if os.path.exists(cedict_member):
-			os.remove(cedict_member)
-		with zipfile.ZipFile(cedict_zipfile, 'r') as z:
-			z.extract(cedict_member)
-		os.rename(cedict_member, cedict_srcfile)
-		cedict_updated = True
+		if not os.path.exists(self.srcfile):
+			import zipfile
+			if os.path.exists(self.member):
+				os.remove(self.member)
+			with zipfile.ZipFile(self.zipfile, 'r') as z:
+				z.extract(self.member)
+			os.rename(self.member, self.srcfile)
+			cedict_updated = True
 
-	dictfix_updated = False
-	dictfix_file = makepath("dictfix.py")
-	if os.path.exists(dictfix_file) and os.path.exists(cedict_dbfile) and os.path.getmtime(dictfix_file) > os.path.getmtime(cedict_dbfile):
-		dictfix_updated = True
+		dictfix_updated = False
+		if os.path.exists(self.dictfix_file) and os.path.exists(self.dbfile) and os.path.getmtime(self.dictfix_file) > os.path.getmtime(self.dbfile):
+			dictfix_updated = True
 
-	db_missing = not os.path.exists(cedict_dbfile)
+		db_missing = not os.path.exists(self.dbfile)
 
-	if cedict_updated or dictfix_updated or db_missing:
-		import subprocess
-		print("正在解析CEDict")
-		subprocess.run([sys.executable, cedict_parser, cedict_dbfile])
+		if cedict_updated or dictfix_updated or db_missing:
+			import subprocess
+			print("正在解析CEDict")
+			subprocess.run([sys.executable, self.parser, self.dbfile])
+
+	def open(self):
+		retry = 3
+		while retry:
+			try:
+				self.con = sqlite3.connect('file:' + self.dbfile.replace('\\', '/') + '?mode=ro', uri=True)
+				self.cur = self.con.cursor()
+				self.maxkeylen = self.cur.execute("SELECT value FROM metadata WHERE key='cedict_maxkeylen'").fetchall()[0][0]
+				break
+			except sqlite3.OperationalError as e:
+				if os.path.exists(self.dbfile):
+					print(f'Size of database: {os.path.getsize(self.dbfile)}')
+					self.update_database(True)
+				retry -= 1
+				if retry == 0:
+					raise DatabaseError(e)
+
+	def get_entry(self, word):
+		rows = self.cur.execute("SELECT pron, comment FROM entry WHERE word=? ORDER BY pron, seq", (word,)).fetchall()
+		if len(rows) == 0:
+			return None
+		expl = {}
+		for pron, comment in rows:
+			if pron in expl:
+				expl[pron].append(comment)
+			else:
+				expl[pron] = [comment]
+		return expl
+
+	def get_simplified(self, word):
+		rows = self.cur.execute("SELECT sc FROM t2s WHERE tc=?", (word,)).fetchall()
+		if len(rows) == 0:
+			return None
+		return {r[0] for r in rows}
+
+	def is_first_char(self, ch):
+		return self.cur.execute("SELECT 1 FROM firstchars WHERE chr=? LIMIT 1", (ch,)).fetchone() is not None
+
+	def get_zipart(self, ch):
+		rows = self.cur.execute("SELECT ids FROM zipart WHERE zi=? ORDER BY seq", (ch,)).fetchall()
+		if len(rows) == 0:
+			return None
+		return [r[0] for r in rows]
+
+dictdb = MadtranDict()
 
 if __name__ == '__main__':
-	update_database(False)
+	dictdb.update_database(False)
 
-retry = 3
-while retry:
-	try:
-		con = sqlite3.connect('file:' + cedict_dbfile.replace('\\', '/') + '?mode=ro', uri=True)
-		cur = con.cursor()
-		cedict_maxkeylen = cur.execute("SELECT value FROM metadata WHERE key='cedict_maxkeylen'").fetchall()[0][0]
-		break
-	except sqlite3.OperationalError as e:
-		if os.path.exists(cedict_dbfile):
-			print(f'Size of database: {os.path.getsize(cedict_dbfile)}')
-			update_database(True)
-		retry -= 1
-		if retry == 0:
-			raise DatabaseError(e)
+dictdb.open()
 
 pruned = dict()
 redirected = set()
@@ -200,32 +238,6 @@ def show_verbose():
 	show_comment(redirect_chosen, "采用的转义查询：")
 	show_comment(pruned_s, "释义简化：\n* ", '\n* ')
 
-def get_entry(word):
-	rows = cur.execute("SELECT pron, comment FROM entry WHERE word=? ORDER BY pron, seq", (word,)).fetchall()
-	if len(rows) == 0:
-		return None
-	expl = {}
-	for pron, comment in rows:
-		if pron in expl:
-			expl[pron].append(comment)
-		else:
-			expl[pron] = [comment]
-	return expl
-
-def get_simplified(word):
-	rows = cur.execute("SELECT sc FROM t2s WHERE tc=?", (word,)).fetchall()
-	if len(rows) == 0:
-		return None
-	return {r[0] for r in rows}
-
-def is_first_char(ch):
-	return cur.execute("SELECT 1 FROM firstchars WHERE chr=? LIMIT 1", (ch,)).fetchone() is not None
-
-def get_zipart(ch):
-	rows = cur.execute("SELECT ids FROM zipart WHERE zi=? ORDER BY seq", (ch,)).fetchall()
-	if len(rows) == 0:
-		return None
-	return [r[0] for r in rows]
 
 def remove_parenthesis(comment, parenthesis="()"):
 	left, right = parenthesis
@@ -274,11 +286,11 @@ def get_starting_nonascii(comment):
 	return comment
 
 def lookup(word):
-	scwords = get_simplified(word)
+	scwords = dictdb.get_simplified(word)
 	if scwords is None:
 		scwords = [word]
 	for word in scwords:
-		expl = get_entry(word)
+		expl = dictdb.get_entry(word)
 		if expl is not None:
 			return expl
 
@@ -350,10 +362,10 @@ def get_seealso(comment):
 
 	# 找到“另见”后，把繁中的部分翻译为简中，并返回。
 	for word in also:
-		scs = get_simplified(word)
+		scs = dictdb.get_simplified(word)
 		if scs is not None:
 			alsos |= scs
-		elif get_entry(word) is not None:
+		elif dictdb.get_entry(word) is not None:
 			alsos |= {word}
 	return alsos
 
@@ -381,7 +393,7 @@ def get_best_random_expl(word, **kwargs):
 			return False
 
 	scwords = {word}
-	scs = get_simplified(word)
+	scs = dictdb.get_simplified(word)
 	if scs is not None:
 		scwords |= scs
 	expl = lookup(word)
@@ -630,7 +642,7 @@ def madtran(text, **kwargs):
 		except KeyError:
 			return False
 	def do_dismantle(ch):
-		ziparts = get_zipart(ch)
+		ziparts = dictdb.get_zipart(ch)
 		if ziparts is None:
 			return ch
 		dismantle = random.choice(ziparts)
@@ -644,10 +656,10 @@ def madtran(text, **kwargs):
 			return dismantle
 	# 根据可能的词语长度，截取输入的句子来查字典找释义。
 	if check_bool_kwargs("by-char"):
-		search_range = range(cedict_maxkeylen + 1)
+		search_range = range(dictdb.maxkeylen + 1)
 	else:
 		search_range = [8, 7, 6, 5, 4, 3, 2, 1]
-		search_range += list(range(max(search_range) + 1, cedict_maxkeylen + 1))
+		search_range += list(range(max(search_range) + 1, dictdb.maxkeylen + 1))
 	trans = []
 	text = text.replace('\n', ' ')
 	# 如果用户要求拆字，则先拆字再翻译
@@ -659,8 +671,8 @@ def madtran(text, **kwargs):
 		text = dismantled
 	while len(text):
 		# 过滤标点符号等字典里没有的东西
-		if not is_first_char(text[0]) and text[0] not in fccr:
-			if get_zipart(text[0]) is None:
+		if not dictdb.is_first_char(text[0]) and text[0] not in fccr:
+			if dictdb.get_zipart(text[0]) is None:
 				# 英文或者标点符号等，直接略过
 				word = text[0]
 				trans += [(word, full2half(word))]
