@@ -1,4 +1,5 @@
 requests
 pypinyin
+filelock
 googletrans==4.0.0rc1
 legacy-cgi; python_version >= "3.13"

@@ -8,9 +8,13 @@ import time
 import random
 import sqlite3
 import requests
+from filelock import ReadWriteLock
 from pypinyin import pinyin, Style
 
 class DatabaseError(Exception):
+	pass
+
+class LockReentranceError(Exception):
 	pass
 
 USE_PROXY = True
@@ -72,6 +76,25 @@ def askai(question):
 	except KeyError:
 		raise ValueError(str(response.json()))
 
+punct_replace_rule = {
+	'，': ',',
+	'。': '.',
+	'、': ',',
+	'“': '"',
+	'”': '"',
+	'‘': "'",
+	'’': "'",
+	'【': '[',
+	'】': ']'
+}
+
+full2half_d = dict((i + 0xFEE0, i) for i in range(0x21, 0x7F))
+full2half_d[0x3000] = 0x20
+for zhp, enp in punct_replace_rule.items():
+	full2half_d[ord(zhp)] = ord(enp)
+def full2half(f2h):
+	return f2h.translate(full2half_d)
+
 from dictfix import (
 	also_checkers,
 	unwant_checkers,
@@ -92,8 +115,7 @@ from dictfix import (
 def makepath(filename):
 	return os.path.join(os.path.dirname(os.path.realpath(__file__)), filename)
 
-
-class MadtranDict():
+class MadtranDict:
 	def __init__(self):
 		self.url = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.zip"
 		self.zipfile = makepath("cedict_1_0_ts_utf-8_mdbg.zip")
@@ -102,66 +124,68 @@ class MadtranDict():
 		self.dbfile = makepath("madtran.db")
 		self.parser = makepath("cedict_parse.py")
 		self.dictfix_file = makepath("dictfix.py")
+		self.lock = ReadWriteLock(makepath("madtran.lock"))
 		self.con = None
 		self.cur = None
 		self.maxkeylen = 0
 
 	def update_database(self, force = False):
-		cedict_updated = False
-		if force:
-			os.remove(self.dbfile)
-		if os.path.exists(self.zipfile) and time.time() - os.path.getmtime(self.zipfile) > 86400:
-			print("正在更新字典。")
-			if os.path.exists(self.zipfile):
-				os.remove(self.zipfile)
+		with self.lock.write_lock():
+			cedict_updated = False
+			if force:
+				os.remove(self.dbfile)
+			if os.path.exists(self.zipfile) and time.time() - os.path.getmtime(self.zipfile) > 86400:
+				print("正在更新字典。")
+				if os.path.exists(self.zipfile):
+					os.remove(self.zipfile)
 
-		if not os.path.exists(self.zipfile):
-			if USE_PROXY:
-				proxies = {
-					"http": HTTP_PROXY,
-					"https": HTTPS_PROXY
-				}
-				resp = None
-				try:
-					resp = requests.get(self.url, proxies=proxies)
-				except requests.exceptions.ConnectionError as ec:
-					print("下载中英字典过程中发生代理连接失败，尝试无代理连接。")
-			if resp is None:
-				try:
-					resp = requests.get(self.url)
-				except:
-					print("下载中英字典失败，HTTP连接失败。")
+			if not os.path.exists(self.zipfile):
+				if USE_PROXY:
+					proxies = {
+						"http": HTTP_PROXY,
+						"https": HTTPS_PROXY
+					}
+					resp = None
+					try:
+						resp = requests.get(self.url, proxies=proxies)
+					except requests.exceptions.ConnectionError as ec:
+						print("下载中英字典过程中发生代理连接失败，尝试无代理连接。")
+				if resp is None:
+					try:
+						resp = requests.get(self.url)
+					except:
+						print("下载中英字典失败，HTTP连接失败。")
+						exit()
+				if 200 <= resp.status_code < 300:
+					print("下载字典成功。")
+					with open(self.zipfile, 'wb') as f:
+						resp.raw.decode_content = True
+						f.write(resp.content)
+					if os.path.exists(self.srcfile):
+						os.remove(self.srcfile)
+				else:
+					print(f"下载字典失败：{resp.status_code}：{resp.content}")
 					exit()
-			if 200 <= resp.status_code < 300:
-				print("下载字典成功。")
-				with open(self.zipfile, 'wb') as f:
-					resp.raw.decode_content = True
-					f.write(resp.content)
-				if os.path.exists(self.srcfile):
-					os.remove(self.srcfile)
-			else:
-				print(f"下载字典失败：{resp.status_code}：{resp.content}")
-				exit()
 
-		if not os.path.exists(self.srcfile):
-			import zipfile
-			if os.path.exists(self.member):
-				os.remove(self.member)
-			with zipfile.ZipFile(self.zipfile, 'r') as z:
-				z.extract(self.member)
-			os.rename(self.member, self.srcfile)
-			cedict_updated = True
+			if not os.path.exists(self.srcfile):
+				import zipfile
+				if os.path.exists(self.member):
+					os.remove(self.member)
+				with zipfile.ZipFile(self.zipfile, 'r') as z:
+					z.extract(self.member)
+				os.rename(self.member, self.srcfile)
+				cedict_updated = True
 
-		dictfix_updated = False
-		if os.path.exists(self.dictfix_file) and os.path.exists(self.dbfile) and os.path.getmtime(self.dictfix_file) > os.path.getmtime(self.dbfile):
-			dictfix_updated = True
+			dictfix_updated = False
+			if os.path.exists(self.dictfix_file) and os.path.exists(self.dbfile) and os.path.getmtime(self.dictfix_file) > os.path.getmtime(self.dbfile):
+				dictfix_updated = True
 
-		db_missing = not os.path.exists(self.dbfile)
+			db_missing = not os.path.exists(self.dbfile)
 
-		if cedict_updated or dictfix_updated or db_missing:
-			import subprocess
-			print("正在解析CEDict")
-			subprocess.run([sys.executable, self.parser, self.dbfile])
+			if cedict_updated or dictfix_updated or db_missing:
+				import subprocess
+				print("正在解析CEDict")
+				subprocess.run([sys.executable, self.parser, self.dbfile])
 
 	def open(self):
 		retry = 3
@@ -178,6 +202,10 @@ class MadtranDict():
 				retry -= 1
 				if retry == 0:
 					raise DatabaseError(e)
+
+	def close(self):
+		self.con = None
+		self.cur = None
 
 	def get_entry(self, word):
 		rows = self.cur.execute("SELECT pron, comment FROM entry WHERE word=? ORDER BY pron, seq", (word,)).fetchall()
@@ -206,12 +234,9 @@ class MadtranDict():
 			return None
 		return [r[0] for r in rows]
 
-dictdb = MadtranDict()
-
 if __name__ == '__main__':
+	dictdb = MadtranDict()
 	dictdb.update_database(False)
-
-dictdb.open()
 
 pruned = dict()
 redirected = set()
@@ -237,7 +262,6 @@ def show_verbose():
 	show_comment(redirected, "转义查询：")
 	show_comment(redirect_chosen, "采用的转义查询：")
 	show_comment(pruned_s, "释义简化：\n* ", '\n* ')
-
 
 def remove_parenthesis(comment, parenthesis="()"):
 	left, right = parenthesis
@@ -585,25 +609,6 @@ def get_best_random_expl(word, **kwargs):
 
 	return chcom, True
 
-punct_replace_rule = {
-	'，': ',',
-	'。': '.',
-	'、': ',',
-	'“': '"',
-	'”': '"',
-	'‘': "'",
-	'’': "'",
-	'【': '[',
-	'】': ']'
-}
-
-full2half_d = dict((i + 0xFEE0, i) for i in range(0x21, 0x7F))
-full2half_d[0x3000] = 0x20
-for zhp, enp in punct_replace_rule.items():
-	full2half_d[ord(zhp)] = ord(enp)
-def full2half(f2h):
-	return f2h.translate(full2half_d)
-
 def merge_translation_result(trans):
 	texbuf, tranbuf = '', ''
 	prev_is_translated = True
@@ -624,6 +629,7 @@ def merge_translation_result(trans):
 	return result
 
 def madtran(text, **kwargs):
+	global dictdb
 	global checked_options
 	checked_options |= {'custom-rules'}
 	try:
@@ -654,67 +660,72 @@ def madtran(text, **kwargs):
 			return ch
 		else:
 			return dismantle
-	# 根据可能的词语长度，截取输入的句子来查字典找释义。
-	if check_bool_kwargs("by-char"):
-		search_range = range(dictdb.maxkeylen + 1)
-	else:
-		search_range = [8, 7, 6, 5, 4, 3, 2, 1]
-		search_range += list(range(max(search_range) + 1, dictdb.maxkeylen + 1))
-	trans = []
-	text = text.replace('\n', ' ')
-	# 如果用户要求拆字，则先拆字再翻译
-	if check_bool_kwargs("dismantle"):
-		dismantled = ""
+
+	dictdb = MadtranDict()
+	with dictdb.lock.read_lock():
+		dictdb.open()
+		# 根据可能的词语长度，截取输入的句子来查字典找释义。
+		if check_bool_kwargs("by-char"):
+			search_range = range(dictdb.maxkeylen + 1)
+		else:
+			search_range = [8, 7, 6, 5, 4, 3, 2, 1]
+			search_range += list(range(max(search_range) + 1, dictdb.maxkeylen + 1))
+		trans = []
+		text = text.replace('\n', ' ')
+		# 如果用户要求拆字，则先拆字再翻译
+		if check_bool_kwargs("dismantle"):
+			dismantled = ""
+			while len(text):
+				dismantled += do_dismantle(text[0])
+				text = text[1:]
+			text = dismantled
 		while len(text):
-			dismantled += do_dismantle(text[0])
-			text = text[1:]
-		text = dismantled
-	while len(text):
-		# 过滤标点符号等字典里没有的东西
-		if not dictdb.is_first_char(text[0]) and text[0] not in fccr:
-			if dictdb.get_zipart(text[0]) is None:
-				# 英文或者标点符号等，直接略过
+			# 过滤标点符号等字典里没有的东西
+			if not dictdb.is_first_char(text[0]) and text[0] not in fccr:
+				if dictdb.get_zipart(text[0]) is None:
+					# 英文或者标点符号等，直接略过
+					word = text[0]
+					trans += [(word, full2half(word))]
+					text = text[1:]
+					continue
+				else:
+					# 丈育发生——字典里没有这个字，但是 IDS 数据库里有，那就拆字！
+					unknown = text[0]
+					dismantle = do_dismantle(unknown)
+					if dismantle == unknown:
+						word = unknown
+						trans += [(word, full2half(word))]
+						text = text[1:]
+						print(f'遇到不认识的汉字「{unknown}」。')
+					else:
+						text = dismantle + text[1:]
+						print(f'遇到不认识的汉字「{unknown}」，拆成偏旁部首「{dismantle}」')
+					continue
+			# 先从自定义规则里开始查
+			crw_hit = False
+			for crw in crw_sorted:
+				if text.startswith(crw):
+					trans += [(crw, rules[crw])]
+					text = text[len(crw):]
+					crw_hit = True
+					break
+			if crw_hit: continue
+			# 进行遍历查词，从最短的词开始查。
+			for wl in search_range:
+				word = text[:wl]
+				tran, status = get_best_random_expl(word, **kwargs)
+				if status:
+					trans += [(word, tran)]
+					text = text[wl:]
+					status = True
+					break
+			# 没查到，则直接把单字作为结果（跳过这个字）。
+			if status == False:
 				word = text[0]
 				trans += [(word, full2half(word))]
 				text = text[1:]
 				continue
-			else:
-				# 丈育发生——字典里没有这个字，但是 IDS 数据库里有，那就拆字！
-				unknown = text[0]
-				dismantle = do_dismantle(unknown)
-				if dismantle == unknown:
-					word = unknown
-					trans += [(word, full2half(word))]
-					text = text[1:]
-					print(f'遇到不认识的汉字「{unknown}」。')
-				else:
-					text = dismantle + text[1:]
-					print(f'遇到不认识的汉字「{unknown}」，拆成偏旁部首「{dismantle}」')
-				continue
-		# 先从自定义规则里开始查
-		crw_hit = False
-		for crw in crw_sorted:
-			if text.startswith(crw):
-				trans += [(crw, rules[crw])]
-				text = text[len(crw):]
-				crw_hit = True
-				break
-		if crw_hit: continue
-		# 进行遍历查词，从最短的词开始查。
-		for wl in search_range:
-			word = text[:wl]
-			tran, status = get_best_random_expl(word, **kwargs)
-			if status:
-				trans += [(word, tran)]
-				text = text[wl:]
-				status = True
-				break
-		# 没查到，则直接把单字作为结果（跳过这个字）。
-		if status == False:
-			word = text[0]
-			trans += [(word, full2half(word))]
-			text = text[1:]
-			continue
+		dictdb.close()
 	# 翻译出结果后，除最后一个单词，其余的单词的释义里的一些句尾符号要去除
 	for i in range(len(trans) - 1):
 		text, tran = trans[i]
