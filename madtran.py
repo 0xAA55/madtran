@@ -187,25 +187,21 @@ class MadtranDict:
 				print("正在解析CEDict")
 				subprocess.run([sys.executable, self.parser, self.dbfile])
 
-	def open(self):
-		retry = 3
-		while retry:
-			try:
-				self.con = sqlite3.connect('file:' + self.dbfile.replace('\\', '/') + '?mode=ro', uri=True)
-				self.cur = self.con.cursor()
-				self.maxkeylen = self.cur.execute("SELECT value FROM metadata WHERE key='cedict_maxkeylen'").fetchall()[0][0]
-				break
-			except sqlite3.OperationalError as e:
-				if os.path.exists(self.dbfile):
-					print(f'Size of database: {os.path.getsize(self.dbfile)}')
-					self.update_database(True)
-				retry -= 1
-				if retry == 0:
-					raise DatabaseError(e)
-
 	def close(self):
-		self.con = None
 		self.cur = None
+		if self.con is not None:
+			self.con.close()
+			self.con = None
+
+	def open(self):
+		try:
+			self.con = sqlite3.connect('file:' + self.dbfile.replace('\\', '/') + '?mode=ro', uri=True)
+			self.cur = self.con.cursor()
+			self.maxkeylen = self.cur.execute("SELECT value FROM metadata WHERE key='cedict_maxkeylen'").fetchall()[0][0]
+		except Exception as e:
+			self.close()
+			os.remove(self.dbfile)
+			raise DatabaseError(e)
 
 	def get_entry(self, word):
 		rows = self.cur.execute("SELECT pron, comment FROM entry WHERE word=? ORDER BY pron, seq", (word,)).fetchall()
@@ -662,70 +658,85 @@ def madtran(text, **kwargs):
 			return dismantle
 
 	dictdb = MadtranDict()
-	with dictdb.lock.read_lock():
-		dictdb.open()
-		# 根据可能的词语长度，截取输入的句子来查字典找释义。
-		if check_bool_kwargs("by-char"):
-			search_range = range(dictdb.maxkeylen + 1)
-		else:
-			search_range = [8, 7, 6, 5, 4, 3, 2, 1]
-			search_range += list(range(max(search_range) + 1, dictdb.maxkeylen + 1))
-		trans = []
-		text = text.replace('\n', ' ')
-		# 如果用户要求拆字，则先拆字再翻译
-		if check_bool_kwargs("dismantle"):
-			dismantled = ""
+	retry = 3
+	db_is_good = True
+	while retry:
+		if not db_is_good:
+			dictdb.update_database()
+			db_is_good = True
+		with dictdb.lock.read_lock():
+			try:
+				dictdb.open()
+			except DatabaseError as e:
+				db_is_good = False
+				retry -= 1
+				if retry != 0:
+					continue
+				else:
+					raise e
+			# 根据可能的词语长度，截取输入的句子来查字典找释义。
+			if check_bool_kwargs("by-char"):
+				search_range = range(dictdb.maxkeylen + 1)
+			else:
+				search_range = [8, 7, 6, 5, 4, 3, 2, 1]
+				search_range += list(range(max(search_range) + 1, dictdb.maxkeylen + 1))
+			trans = []
+			text = text.replace('\n', ' ')
+			# 如果用户要求拆字，则先拆字再翻译
+			if check_bool_kwargs("dismantle"):
+				dismantled = ""
+				while len(text):
+					dismantled += do_dismantle(text[0])
+					text = text[1:]
+				text = dismantled
 			while len(text):
-				dismantled += do_dismantle(text[0])
-				text = text[1:]
-			text = dismantled
-		while len(text):
-			# 过滤标点符号等字典里没有的东西
-			if not dictdb.is_first_char(text[0]) and text[0] not in fccr:
-				if dictdb.get_zipart(text[0]) is None:
-					# 英文或者标点符号等，直接略过
+				# 过滤标点符号等字典里没有的东西
+				if not dictdb.is_first_char(text[0]) and text[0] not in fccr:
+					if dictdb.get_zipart(text[0]) is None:
+						# 英文或者标点符号等，直接略过
+						word = text[0]
+						trans += [(word, full2half(word))]
+						text = text[1:]
+						continue
+					else:
+						# 丈育发生——字典里没有这个字，但是 IDS 数据库里有，那就拆字！
+						unknown = text[0]
+						dismantle = do_dismantle(unknown)
+						if dismantle == unknown:
+							word = unknown
+							trans += [(word, full2half(word))]
+							text = text[1:]
+							print(f'遇到不认识的汉字「{unknown}」。')
+						else:
+							text = dismantle + text[1:]
+							print(f'遇到不认识的汉字「{unknown}」，拆成偏旁部首「{dismantle}」')
+						continue
+				# 先从自定义规则里开始查
+				crw_hit = False
+				for crw in crw_sorted:
+					if text.startswith(crw):
+						trans += [(crw, rules[crw])]
+						text = text[len(crw):]
+						crw_hit = True
+						break
+				if crw_hit: continue
+				# 进行遍历查词，从最短的词开始查。
+				for wl in search_range:
+					word = text[:wl]
+					tran, status = get_best_random_expl(word, **kwargs)
+					if status:
+						trans += [(word, tran)]
+						text = text[wl:]
+						status = True
+						break
+				# 没查到，则直接把单字作为结果（跳过这个字）。
+				if status == False:
 					word = text[0]
 					trans += [(word, full2half(word))]
 					text = text[1:]
 					continue
-				else:
-					# 丈育发生——字典里没有这个字，但是 IDS 数据库里有，那就拆字！
-					unknown = text[0]
-					dismantle = do_dismantle(unknown)
-					if dismantle == unknown:
-						word = unknown
-						trans += [(word, full2half(word))]
-						text = text[1:]
-						print(f'遇到不认识的汉字「{unknown}」。')
-					else:
-						text = dismantle + text[1:]
-						print(f'遇到不认识的汉字「{unknown}」，拆成偏旁部首「{dismantle}」')
-					continue
-			# 先从自定义规则里开始查
-			crw_hit = False
-			for crw in crw_sorted:
-				if text.startswith(crw):
-					trans += [(crw, rules[crw])]
-					text = text[len(crw):]
-					crw_hit = True
-					break
-			if crw_hit: continue
-			# 进行遍历查词，从最短的词开始查。
-			for wl in search_range:
-				word = text[:wl]
-				tran, status = get_best_random_expl(word, **kwargs)
-				if status:
-					trans += [(word, tran)]
-					text = text[wl:]
-					status = True
-					break
-			# 没查到，则直接把单字作为结果（跳过这个字）。
-			if status == False:
-				word = text[0]
-				trans += [(word, full2half(word))]
-				text = text[1:]
-				continue
-		dictdb.close()
+			dictdb.close()
+			break
 	# 翻译出结果后，除最后一个单词，其余的单词的释义里的一些句尾符号要去除
 	for i in range(len(trans) - 1):
 		text, tran = trans[i]
