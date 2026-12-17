@@ -121,4 +121,5 @@ builtin_dict = {
 	"死不了": {"si3 bu4 liao3": ["won't die"]},
 	"死死的": {"si3 si3 de5": ["inflexible", "extremely", "rigid"]},
 	"帽子叔叔": {"mao4 zi5 shu1 shu5": ["boys in blue", "Uncle Hat"]},
+	"鱼香肉丝": {"yu2 xiang1 rou4 si1": ["pork strips stir-fried with yuxiang, a seasoning of Chinese cuisine that typically contains garlic, scallions, ginger, sugar, salt, chili peppers etc"]}
 }
