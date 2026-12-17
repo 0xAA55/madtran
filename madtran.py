@@ -725,10 +725,13 @@ def madtran(text, **kwargs):
 					word = text[:wl]
 					tran, status = get_best_random_expl(word, **kwargs)
 					if status:
-						trans += [(word, tran)]
-						text = text[wl:]
-						status = True
-						break
+						if len(tran) == 0 and len(word) > 1:
+							pass
+						else:
+							trans += [(word, tran)]
+							text = text[wl:]
+							status = True
+							break
 				# 没查到，则直接把单字作为结果（跳过这个字）。
 				if status == False:
 					word = text[0]
