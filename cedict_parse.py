@@ -130,6 +130,16 @@ if __name__ == '__main__':
 			else:
 				cedict[word] = builtin_pron_comments
 
+		for word, builtin_pron_comments in builtin_rules.items():
+			cedict_maxkeylen = max(cedict_maxkeylen, len(word))
+			if word in cedict:
+				existing_pron_comments = cedict[word]
+				for builtin_pron, builtin_comments in builtin_pron_comments.items():
+					existing_pron_comments[builtin_pron] = builtin_comments # replacement
+				cedict[word] = existing_pron_comments
+			else:
+				cedict[word] = builtin_pron_comments
+
 	with open("cedict.json", "w", encoding="utf-8") as fw:
 		json.dump(cedict, fw, indent=4, ensure_ascii=False)
 

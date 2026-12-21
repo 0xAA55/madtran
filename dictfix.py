@@ -92,6 +92,7 @@ mountain_name_hints = [
 ]
 
 builtin_rules = {
+	"的": {"de5": ["~'s", "of"]},
 }
 
 exclusion_rules = {
@@ -101,7 +102,6 @@ exclusion_rules = {
 	"有": {"-ful", "-ed", "-al"},
 	"是": {"correct", "right", "true", "very well"},
 	"之": {"him", "her", "it"},
-	"的": {"one made of leather", "a waiter", "new one"},
 	"把": {"handlebar"},
 	"死": {"impassable", "uncrossable", "inflexible", "rigid", "extremely", "damned"},
 	"PUA": {"a person who does so"},

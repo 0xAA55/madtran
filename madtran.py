@@ -633,8 +633,8 @@ def madtran(text, **kwargs):
 	except KeyError:
 		custom_rules = {}
 	fccr = {w[0] for w in custom_rules.keys()}
-	rules = builtin_rules.copy()
-	rules.update(custom_rules)
+	#rules = builtin_rules.copy()
+	rules = custom_rules
 	crw_sorted = sorted(rules.keys(), key=len, reverse=True)
 	def check_bool_kwargs(keyword):
 		global checked_options
