@@ -93,6 +93,7 @@ mountain_name_hints = [
 
 builtin_rules = {
 	"的": {"de5": ["~'s", "of"]},
+	"很": {"hen3": ["very", "quite"]},
 }
 
 exclusion_rules = {
@@ -115,6 +116,7 @@ builtin_dict = {
 	"之": {"zhi1": ["~'s"]},
 	"死": {"si3": ["dead"]},
 	"莽夫": {"mang3 fu1": ["brute"]},
+	"期货": {"qi1 huo4": ["futures"]},
 	"CPU": {"C P U": ["CPU", "PUA"]},
 	"不知道": {"bu4 zhi1 dao4": ["don't know"]},
 	"大姐姐": {"da4 jie3 jie5": ["elder sister"]},
