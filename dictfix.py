@@ -28,7 +28,7 @@ unwant_checkers = [
 	'interjection indicating'
 ]
 relation_checkers = [('单', 'unit of ')]
-to_be_removed = ['fig.', 'lit.', 'sb ', 'sth ', ' sb', ' sth', 'to ', '...']
+to_be_removed = ['fig.', 'lit.', 'sb ', 'sth ', ' sb', ' sth', '...']
 to_be_removed_heading = [
 	'refers to ',
 	'marker of ',
