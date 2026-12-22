@@ -30,6 +30,7 @@ unwant_checkers = [
 relation_checkers = [('单', 'unit of ')]
 to_be_removed = ['fig.', 'lit.', 'sb ', 'sth ', ' sb', ' sth', '...']
 to_be_removed_heading = [
+	'to ',
 	'refers to ',
 	'marker of ',
 	'marker for ',
