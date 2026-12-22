@@ -92,8 +92,6 @@ mountain_name_hints = [
 ]
 
 builtin_rules = {
-	"的": {"de5": ["~'s", "of"]},
-	"很": {"hen3": ["very", "quite"]},
 }
 
 exclusion_rules = {

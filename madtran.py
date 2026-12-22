@@ -579,6 +579,8 @@ def get_best_random_expl(word, **kwargs):
 		if no_seealsos:
 			break
 
+	cand = {s for s in cand if s.strip()}
+
 	# 如果相关词里也给不出候选项，但是这个字其实在字典里，只是释义都被去除了，则返回空串
 	if len(cand) == 0:
 		return "", True
