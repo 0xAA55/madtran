@@ -467,6 +467,7 @@ def get_best_random_expl(word, **kwargs):
 		# 根据规则进行简化
 		for wr in to_be_removed:
 			comment = comment.replace(wr, '')
+		comment = comment.replace('  ', ' ')
 		for wr in to_be_removed_heading:
 			if comment.startswith(wr):
 				comment = comment.split(wr, 1)[1]
