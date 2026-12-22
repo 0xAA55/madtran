@@ -468,7 +468,9 @@ def get_best_random_expl(word, **kwargs):
 		for wr in to_be_removed:
 			comment = comment.replace(wr, '')
 		for wr in to_be_removed_heading:
-			comment = comment.split(wr, 1)[0]
+			if comment.startswith(wr):
+				comment = comment.split(wr, 1)[1]
+				break
 
 		# 如果是地名，去掉不需要的部分
 		comment = prune_place_name(comment)
