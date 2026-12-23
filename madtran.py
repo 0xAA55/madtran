@@ -625,6 +625,28 @@ def merge_translation_result(trans):
 		result += [(texbuf, tranbuf)]
 	return result
 
+def replace_iteration_mark(text: str) -> str:
+    """
+    将“々”替换为它前面的非 ASCII 字符。
+    规则：
+    - 如果“々”是第一个字符，保留；
+    - 如果“々”前一个字符是 ASCII 字符，保留；
+    - 否则替换为前一个字符（按已处理结果判断，便于处理连续“々”）。
+    """
+    result = []
+    mark = "々"
+    for ch in text:
+        if ch == mark:
+            # 第一个字符，或前一个字符是 ASCII，则保留“々”
+            if not result or ord(result[-1]) < 128:
+                result.append(ch)
+            else:
+                # 前一个字符不是 ASCII，替换为前一个字符
+                result.append(result[-1])
+        else:
+            result.append(ch)
+    return "".join(result)
+
 def madtran(text, **kwargs):
 	global dictdb
 	global checked_options
@@ -689,54 +711,68 @@ def madtran(text, **kwargs):
 					dismantled += do_dismantle(text[0])
 					text = text[1:]
 				text = dismantled
+			otxt = text
+			if '々' in text:
+				text = replace_iteration_mark(text)
 			while len(text):
 				# 过滤标点符号等字典里没有的东西
 				if not dictdb.is_first_char(text[0]) and text[0] not in fccr:
 					if dictdb.get_zipart(text[0]) is None:
 						# 英文或者标点符号等，直接略过
 						word = text[0]
-						trans += [(word, full2half(word))]
+						owrd = otxt[0]
+						trans += [(owrd, full2half(word))]
 						text = text[1:]
+						otxt = otxt[1:]
 						continue
 					else:
 						# 丈育发生——字典里没有这个字，但是 IDS 数据库里有，那就拆字！
 						unknown = text[0]
+						onknown = otxt[0]
 						dismantle = do_dismantle(unknown)
 						if dismantle == unknown:
-							word = unknown
-							trans += [(word, full2half(word))]
+							trans += [(onknown, full2half(unknown))]
 							text = text[1:]
+							otxt = otxt[1:]
 							print(f'遇到不认识的汉字「{unknown}」。')
 						else:
 							text = dismantle + text[1:]
+							otxt = dismantle + otxt[1:]
 							print(f'遇到不认识的汉字「{unknown}」，拆成偏旁部首「{dismantle}」')
 						continue
 				# 先从自定义规则里开始查
 				crw_hit = False
 				for crw in crw_sorted:
 					if text.startswith(crw):
+						lcrw = len(crw)
 						trans += [(crw, rules[crw])]
-						text = text[len(crw):]
+						text = text[lcrw:]
+						otxt = otxt[lcrw:]
 						crw_hit = True
 						break
 				if crw_hit: continue
-				# 进行遍历查词，从最短的词开始查。
+				# 进行遍历查词，根据 `search_range` 提供的搜索长度进行查词
 				for wl in search_range:
 					word = text[:wl]
+					owrd = otxt[:wl]
 					tran, status = get_best_random_expl(word, **kwargs)
 					if status:
-						if len(tran) == 0 and len(word) > 1:
+						if len(tran) == 0 and wl > 1:
+							# 如果没有翻译内容，但是词的长度不止一个汉字，则继续拆查
 							pass
 						else:
-							trans += [(word, tran)]
+							trans += [(owrd, tran)]
 							text = text[wl:]
+							otxt = otxt[wl:]
 							status = True
 							break
 				# 没查到，则直接把单字作为结果（跳过这个字）。
 				if status == False:
 					word = text[0]
-					trans += [(word, full2half(word))]
+					owrd = otxt[0]
+					trans += [(owrd, full2half(word))]
 					text = text[1:]
+					otxt = otxt[1:]
 					continue
 			dictdb.close()
 			break
