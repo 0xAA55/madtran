@@ -77,7 +77,7 @@ if __name__ == '__main__':
 				pron = pron[1:]
 
 			# 将拼音一律转换为小写，然后去除人名里面的中点
-			pron = pron.lower().replace('·', '').replace('  ', ' ').strip()
+			pron = pron.lower().replace('·', '').replace('u:', 'v').replace('  ', ' ').strip()
 
 			if len(expl) >= 2 and ("%s%s" % (expl[0], expl[-1])) == '//':
 				expl = expl[1:-1].replace(';', '/').split('/')
