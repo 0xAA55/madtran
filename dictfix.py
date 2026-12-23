@@ -112,8 +112,9 @@ exclusion_rules = {
 	"克": {"to be able to", "to subdue", "to restrain", "to overcome", "to overthrow"},
 	"呢": {"used to mark a slight pause or emphasis in speech", "indicating that a state or situation still holds", "ne"},
 	"马": {"knight in Western chess", "horse or cavalry piece in Chinese chess", "surname Ma"},
-	"一发": {"complete one's hand within a single turn after declaring riichi"},
+	"定位": {"niche"},
 	"白菜": {"sometimes used to refer to bok choy"},
+	"一发": {"complete one's hand within a single turn after declaring riichi"},
 	"PUA": {"a person who does so"},
 }
 
