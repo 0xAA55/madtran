@@ -97,6 +97,7 @@ builtin_rules = {
 }
 
 exclusion_rules = {
+	"P": {"femme"},
 	"得": {"contented"},
 	"个": {"individual"},
 	"会": {"gathering", "union"},
@@ -111,8 +112,8 @@ exclusion_rules = {
 	"克": {"to be able to", "to subdue", "to restrain", "to overcome", "to overthrow"},
 	"呢": {"used to mark a slight pause or emphasis in speech", "indicating that a state or situation still holds", "ne"},
 	"马": {"knight in Western chess", "horse or cavalry piece in Chinese chess", "surname Ma"},
-	"一发": {"yi1 fa1": ["complete one's hand within a single turn after declaring riichi"]},
-	"白菜": {"bai2 cai4": ["sometimes used to refer to bok choy"]},
+	"一发": {"complete one's hand within a single turn after declaring riichi"},
+	"白菜": {"sometimes used to refer to bok choy"},
 	"PUA": {"a person who does so"},
 }
 
@@ -125,14 +126,14 @@ builtin_dict = {
 	"底火": {"di3 huo3": ["primer"]},
 	"莽夫": {"mang3 fu1": ["brute"]},
 	"期货": {"qi1 huo4": ["futures"]},
-	"一发": {"yi4 fa1": ["one shot"]},
+	"一发": {"yi1 fa1": ["one shot"]},
 	"不疼": {"bu4 teng2": ["don't hurt"]},
 	"熟女": {"shu2 nv3": ["mature woman"]},
 	"丈育": {"zhang4 yu4": ["illiteracy"]},
 	"皮靴": {"pi2 xue1": ["leather boots"]},
 	"扶她": {"fu2 ta1": ["intersex person"]},
 	"原版": {"yuan2 ban3": ["original version"]},
-	"一把": {"yi4 ba3": ["a handful", "a round"]},
+	"一把": {"yi1 ba3": ["a handful", "a round"]},
 	"就行": {"jiu4 xing2": ["that works", "that will do"]},
 	"EMP": {"E M P": ["EMP"]},
 	"CPU": {"C P U": ["CPU", "PUA"]},
