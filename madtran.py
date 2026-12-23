@@ -420,7 +420,6 @@ def get_best_random_expl(word, **kwargs):
 	if expl is None:
 		return word, False
 	wpy = " ".join([p[0] for p in pinyin(word, style=Style.TONE3, neutral_tone_with_five=True)])
-	wpyu = wpy.upper()
 	wpyn = ''.join(c for c in wpy if c.isalpha())
 
 	# 遍历查阅到的字典项，为进行大小写不敏感的拼音查找而复制出全大写的拼音项。
@@ -441,13 +440,10 @@ def get_best_random_expl(word, **kwargs):
 		try:
 			comments = expl[wpy]
 		except KeyError:
-			try:
-				comments = expl[wpyu]
-			except KeyError:
-				# 找不到拼音对应，则进行拼音不匹配的方式查询
-				comments = []
-				for pron, comm in expl.items():
-					comments.extend(comm)
+			# 找不到拼音对应，则进行拼音不匹配的方式查询
+			comments = []
+			for pron, comm in expl.items():
+				comments.extend(comm)
 		return comments
 
 	# 删除释义中不需要的字符串内容

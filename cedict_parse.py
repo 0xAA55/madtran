@@ -75,6 +75,10 @@ if __name__ == '__main__':
 				print("奇怪的发音格式：%s：%s]" % (sc, pron))
 			else:
 				pron = pron[1:]
+
+			# 将拼音一律转换为小写，然后去除人名里面的中点
+			pron = pron.lower().replace('·', '').replace('  ', ' ').strip()
+
 			if len(expl) >= 2 and ("%s%s" % (expl[0], expl[-1])) == '//':
 				expl = expl[1:-1].replace(';', '/').split('/')
 			else:
