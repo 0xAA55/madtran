@@ -103,12 +103,13 @@ exclusion_rules = {
 	"是": {"correct", "right", "true", "very well"},
 	"之": {"him", "her", "it"},
 	"把": {"handlebar"},
+	"鱼": {"surname Yu"},
 	"死": {"impassable", "uncrossable", "inflexible", "rigid", "extremely", "damned"},
 	"PUA": {"a person who does so"},
 	"屁": {"nonsense", "what", "a damn thing"},
 	"克": {"to be able to", "to subdue", "to restrain", "to overcome", "to overthrow"},
 	"呢": {"used to mark a slight pause or emphasis in speech", "indicating that a state or situation still holds", "ne"},
-	"鱼": {"surname Yu"},
+	"马": {"knight in Western chess", "horse or cavalry piece in Chinese chess", "surname Ma"},
 }
 
 builtin_dict = {
