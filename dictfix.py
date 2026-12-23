@@ -108,9 +108,11 @@ exclusion_rules = {
 	"屁": {"nonsense", "what", "a damn thing"},
 	"克": {"to be able to", "to subdue", "to restrain", "to overcome", "to overthrow"},
 	"呢": {"used mark a slight pause or emphasis in speech", "indicating that a state or situation still holds", "ne"},
+	"鱼": {"surname Yu"},
 }
 
 builtin_dict = {
+	"鱼": {"yu2": ["fish"]},
 	"是": {"shi4": ["is"]},
 	"之": {"zhi1": ["~'s"]},
 	"死": {"si3": ["dead"]},
