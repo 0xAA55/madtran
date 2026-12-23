@@ -142,6 +142,7 @@ builtin_dict = {
 	"不知道": {"bu4 zhi1 dao4": ["don't know"]},
 	"大姐姐": {"da4 jie3 jie5": ["elder sister"]},
 	"不认识": {"bu2 ren4 shi5": ["don't know them"]},
+	"信不信": {"xin4 bu2 xin4": ["believe it or not"]},
 	"死死的": {"si3 si3 de5": ["inflexible", "extremely", "rigid"]},
 	"专升本": {"zhuan1 sheng1 ben3": ["Associate Degree to Bachelor's Degree"]},
 	"电子设备": {"dian4 zi3 she4 bei4": ["electronic equipment"]},
