@@ -669,7 +669,11 @@ def madtran(text, **kwargs):
 			return bool(kwargs[keyword])
 		except KeyError:
 			return False
-	def do_dismantle(ch):
+	dismantle_history = dict()
+	def do_dismantle(ch, show_unknown = False):
+		nonlocal dismantle_history
+		if ch in dismantle_history:
+			return dismantle_history[ch]
 		ziparts = dictdb.get_zipart(ch)
 		if ziparts is None:
 			return ch
@@ -679,9 +683,15 @@ def madtran(text, **kwargs):
 		dismantle = dismantle.replace('#', '')
 		dismantle = dismantle.strip()
 		if len(dismantle) == 0:
-			return ch
+			ret = ch
+			if show_unknown:
+				print(f'遇到不认识的汉字「{ch}」。')
 		else:
-			return dismantle
+			ret = dismantle
+			if show_unknown:
+				print(f'遇到不认识的汉字「{ch}」，拆成偏旁部首「{dismantle}」')
+		dismantle_history[ch] = ret
+		return ret
 
 	dictdb = MadtranDict()
 	retry = 3
@@ -733,16 +743,14 @@ def madtran(text, **kwargs):
 						# 丈育发生——字典里没有这个字，但是 IDS 数据库里有，那就拆字！
 						unknown = text[0]
 						onknown = otxt[0]
-						dismantle = do_dismantle(unknown)
+						dismantle = do_dismantle(unknown, True)
 						if dismantle == unknown:
 							trans += [(onknown, full2half(unknown))]
 							text = text[1:]
 							otxt = otxt[1:]
-							print(f'遇到不认识的汉字「{unknown}」。')
 						else:
 							text = dismantle + text[1:]
 							otxt = dismantle + otxt[1:]
-							print(f'遇到不认识的汉字「{unknown}」，拆成偏旁部首「{dismantle}」')
 						continue
 				# 先从自定义规则里开始查
 				crw_hit = False
