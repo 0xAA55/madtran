@@ -98,14 +98,15 @@ builtin_rules = {
 
 exclusion_rules = {
 	"P": {"femme"},
+	"菜": {"type"},
+	"把": {"handlebar"},
 	"得": {"contented"},
+	"鱼": {"surname Yu"},
 	"个": {"individual"},
 	"会": {"gathering", "union"},
 	"有": {"-ful", "-ed", "-al"},
 	"是": {"correct", "right", "true", "very well"},
 	"之": {"him", "her", "it"},
-	"把": {"handlebar"},
-	"鱼": {"surname Yu"},
 	"屁": {"nonsense", "what", "a damn thing"},
 	"右": {"the right side as the side of precedence"},
 	"死": {"impassable", "uncrossable", "inflexible", "rigid", "extremely", "damned"},
