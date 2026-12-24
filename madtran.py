@@ -454,10 +454,14 @@ def get_best_random_expl(word, **kwargs):
 		except KeyError:
 			before_prune = comment
 
-		# 去掉括弧里的内容，并截断逗号后面的内容
+		# 去掉括弧里的内容
 		comment = remove_parenthesis(comment, "()")
 		comment = remove_parenthesis(comment, "{}")
-		comment = comment.split(',', 1)[0].strip()
+
+		# 去掉逗号
+		comment = comment.replace(',', ' ')
+
+		# 去掉多余的空格
 		comment = comment.replace('  ', ' ')
 
 		# 根据规则进行简化
