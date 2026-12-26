@@ -2,11 +2,18 @@
 # -*- coding: utf-8 -*
 # madtran 的规则表与内建词典。在更新字典之前导入。
 
-also_checkers = [ "variant of ", "equivalent of ", "equivalent: ", "see ", "see also ", "also written "]
+also_checkers = [
+	"variant of ",
+	"equivalent of ",
+	"equivalent: ",
+	"see ",
+	"see also ",
+	"also written ",
+	'used in ',
+]
 unwant_checkers = [
 	'CL:',
 	'pr.',
-	'used in ',
 	'used before ',
 	'abbr. ',
 	'[', ']', '|',
@@ -25,7 +32,7 @@ unwant_checkers = [
 	'adjective suffix',
 	'verb suffix',
 	'ship suffix',
-	'interjection indicating'
+	'interjection indicating',
 ]
 relation_checkers = [('单', 'unit of ')]
 to_be_removed = ['fig.', 'lit.', 'sb', 'sth', '...']
