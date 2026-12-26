@@ -957,9 +957,15 @@ if __name__ == '__main__':
 
 	def get_translated(text):
 		try:
-			return asyncio.run(async_translated(text))
-		except Exception as e:
-			return f'调用谷歌翻译失败（{e}）'
+			translated = asyncio.run(async_translated(text))
+		except:
+			translated = text
+		if translated == text:
+			try:
+				translated = '（谷歌翻译失败，转为AI翻译）' + askai(f'请将以下英文翻译成中文，仅输出翻译后的内容，禁止进行任何提问。\n\n{text}')
+			except:
+				translated = '调用谷歌翻译和AI翻译均失败。'
+		return translated
 
 	def get_corrected(text):
 		retry = 0
