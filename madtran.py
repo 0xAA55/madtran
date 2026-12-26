@@ -6,8 +6,10 @@ import sys
 import json
 import time
 import random
+import asyncio
 import sqlite3
 import requests
+import googletrans
 from filelock import ReadWriteLock
 from pypinyin import pinyin, Style
 
@@ -537,7 +539,8 @@ def get_best_random_expl(word, **kwargs):
 		seealso = get_seealso(comment)
 		if len(seealso):
 			seealsos |= seealso
-			del removed_expl[remo]
+			if remo in removed_expl:
+				del removed_expl[remo]
 			return
 
 		# 去掉关联性匹配失败的内容
@@ -845,8 +848,6 @@ class redirect_std_streams(object):
 		del os.environ['HTTPS_PROXY']
 
 if __name__ == '__main__':
-	import googletrans
-	from httpcore import SyncHTTPProxy
 
 	def usage():
 		print("用法：madtran [--shortest|--longest] [--no-ai] [--no-pinyin] [--verbose] [--by-char] [--dismantle] [--only-result] [--only-ai-result] [--only-result-tb] [--only-ai-result-tb] [--custom-rules=a:b,c:d] <中文内容>")
@@ -945,20 +946,20 @@ if __name__ == '__main__':
 		exit()
 
 	if USE_PROXY:
-		proxy = SyncHTTPProxy((b"http", PROXY_ADDR.encode('utf-8'), PROXY_PORT, b""))
-		proxies = {"http" : proxy, "https" : proxy}
+		proxy = f'http://{PROXY_ADDR}:{PROXY_PORT}'
 	else:
-		proxies = None
-	if 'HTTP_PROXY' in os.environ: del os.environ['HTTP_PROXY']
-	if 'HTTPS_PROXY' in os.environ: del os.environ['HTTPS_PROXY']
-	translator = googletrans.Translator(proxies=proxies)
+		proxy = None
+
+	async def async_translated(text):
+		async with googletrans.Translator(proxy=proxy) as translator:
+			result = await translator.translate(text, dest='zh-cn')
+			return result.text
 
 	def get_translated(text):
-		global translator
 		try:
-			return translator.translate(text, dest='zh-cn').text
-		except:
-			return "调用谷歌翻译失败。"
+			return asyncio.run(async_translated(text))
+		except Exception as e:
+			return f'调用谷歌翻译失败（{e}）'
 
 	def get_corrected(text):
 		retry = 0
