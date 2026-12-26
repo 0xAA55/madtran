@@ -106,6 +106,7 @@ builtin_rules = {
 exclusion_rules = {
 	"P": {"femme"},
 	"菜": {"type"},
+	"高": {"your"},
 	"把": {"handlebar"},
 	"得": {"contented"},
 	"鱼": {"surname Yu"},
