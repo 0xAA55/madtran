@@ -41,7 +41,7 @@ to_be_removed_heading = [
 	'refers to ',
 	'marker of ',
 	'marker for ',
-	'marker used '
+	'marker used ',
 ]
 to_remove_ending_punctuations = set(';.?!')
 
@@ -59,7 +59,7 @@ particle_checkers_starting = [
 	"particle for ",
 	"particle used ",
 	"particle placed ",
-	"particle calling "
+	"particle calling ",
 ]
 
 particle_checkers_ending = [
@@ -69,14 +69,14 @@ particle_checkers_ending = [
 	"possessive particle",
 	"question particle",
 	"modal particle",
-	"final particle"
+	"final particle",
 ]
 
 rule_for_using_pinyin = [
 	"phonetic",
 	"final particle",
 	'postfix indicating ',
-	'feminine suffix'
+	'feminine suffix',
 ]
 
 place_name_hints = [
@@ -91,12 +91,14 @@ place_name_hints = [
 	"Village",
 	"village",
 	"Banner",
-	"banner"
+	"banner",
 ]
 
 mountain_name_hints = [
 	"Mt. ",
-	"Mt "
+	"Mt ",
+]
+
 ]
 
 builtin_rules = {
