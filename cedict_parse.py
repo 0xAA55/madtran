@@ -17,6 +17,7 @@ from dictfix import (
 	rule_for_using_pinyin,
 	place_name_hints,
 	mountain_name_hints,
+	preservable_unwants,
 	builtin_rules,
 	exclusion_rules,
 	builtin_dict,

@@ -109,6 +109,7 @@ from dictfix import (
 	rule_for_using_pinyin,
 	place_name_hints,
 	mountain_name_hints,
+	preservable_unwants,
 	builtin_rules,
 	exclusion_rules,
 	builtin_dict,
@@ -587,6 +588,13 @@ def get_best_random_expl(word, **kwargs):
 			break
 
 	cand = {s for s in cand if s.strip()}
+	preservable_unwant_cands = set()
+	for checker in preservable_unwants:
+		for s in cand:
+			if s.startswith(checker):
+				preservable_unwant_cands |= {s}
+	if len(cand) > len(preservable_unwant_cands):
+		cand -= preservable_unwant_cands
 
 	# 如果相关词里也给不出候选项，但是这个字其实在字典里，只是释义都被去除了，则返回空串
 	if len(cand) == 0:

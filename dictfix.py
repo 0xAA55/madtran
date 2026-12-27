@@ -99,6 +99,8 @@ mountain_name_hints = [
 	"Mt ",
 ]
 
+preservable_unwants = [
+	"surname ",
 ]
 
 builtin_rules = {
