@@ -141,7 +141,6 @@ builtin_dict = {
 	"熟女": {"shu2 nv3": ["mature woman"]},
 	"丈育": {"zhang4 yu4": ["illiteracy"]},
 	"皮靴": {"pi2 xue1": ["leather boots"]},
-	"扶她": {"fu2 ta1": ["intersex person"]},
 	"原版": {"yuan2 ban3": ["original version"]},
 	"一把": {"yi1 ba3": ["a handful", "a round"]},
 	"就行": {"jiu4 xing2": ["that works", "that will do"]},
@@ -154,9 +153,15 @@ builtin_dict = {
 	"大姐姐": {"da4 jie3 jie5": ["elder sister"]},
 	"不认识": {"bu2 ren4 shi5": ["don't know them"]},
 	"信不信": {"xin4 bu2 xin4": ["believe it or not"]},
+	"双性人": {"shuang1 xing4 ren2": ["intersex person"]},
 	"死死的": {"si3 si3 de5": ["inflexible", "extremely", "rigid"]},
 	"𰻝𰻝面": {"biang2 biang2 mian4": ["broad belt-shaped noodles"]},
 	"专升本": {"zhuan1 sheng1 ben3": ["Associate Degree to Bachelor's Degree"]},
 	"电子设备": {"dian4 zi3 she4 bei4": ["electronic equipment"]},
 	"帽子叔叔": {"mao4 zi5 shu1 shu5": ["boys in blue", "Uncle Hat"]},
+}
+
+builtin_synonyms = {
+	"鸡吧": "鸡巴",
+	"扶她": "双性人",
 }

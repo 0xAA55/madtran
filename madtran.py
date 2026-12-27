@@ -112,6 +112,7 @@ from dictfix import (
 	builtin_rules,
 	exclusion_rules,
 	builtin_dict,
+	builtin_synonyms,
 )
 
 def makepath(filename):
@@ -770,6 +771,8 @@ def madtran(text, **kwargs):
 				for wl in search_range:
 					word = text[:wl]
 					owrd = otxt[:wl]
+					if word in builtin_synonyms:
+						word = builtin_synonyms[word]
 					tran, status = get_best_random_expl(word, **kwargs)
 					if status:
 						if len(tran) == 0 and wl > 1:

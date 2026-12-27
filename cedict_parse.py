@@ -20,6 +20,7 @@ from dictfix import (
 	builtin_rules,
 	exclusion_rules,
 	builtin_dict,
+	builtin_synonyms,
 )
 
 def load_zipart():
