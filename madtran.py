@@ -958,14 +958,17 @@ if __name__ == '__main__':
 	def get_translated(text):
 		try:
 			translated = asyncio.run(async_translated(text))
+			transeng = '谷歌翻译'
 		except:
 			translated = text
 		if translated == text:
 			try:
-				translated = '（谷歌翻译失败，转为AI翻译）' + askai(f'请将以下英文翻译成中文，仅输出翻译后的内容，禁止进行任何提问。\n\n{text}')
+				translated = askai(f'请将以下英文翻译成中文，仅输出翻译后的内容，禁止进行任何提问。\n\n{text}')
+				transeng = 'AI翻译'
 			except:
 				translated = '调用谷歌翻译和AI翻译均失败。'
-		return translated
+				transeng = ''
+		return translated, transeng
 
 	def get_corrected(text):
 		retry = 0
@@ -974,13 +977,13 @@ if __name__ == '__main__':
 			try:
 				with redirect_std_streams(stdout=sys.stderr):
 					#return Caribe.caribe_corrector(text)
-					return askai(f'纠正以下英文句子的语法错误。无论如何也要纠正，纠正后的句子长度不应该超出原始句子的 1.5 倍。仅输出纠正后的句子。对于语义不通的部分可以进行改写。禁止进行任何提问，只能输出经过你处理的句子。如果只有一个英文单词，那也是一个需要处理的句子。\n\n{text}')
+					return askai(f'纠正以下英文句子的语法错误。无论如何也要纠正，纠正后的句子长度不应该超出原始句子的 1.5 倍。仅输出纠正后的句子。对于语义不通的部分可以进行改写。禁止进行任何提问，只能输出经过你处理的句子。如果只有一个英文单词，那就输出这个英文单词。\n\n{text}')
 			except Exception as e:
 				if why_retry is None: why_retry = str(e)
 				retry += 1
 		return f'AI 自动纠正失败：{why_retry}'
 
-	translated_nc = get_translated(result_string)
+	translated_nc, transeng_nc = get_translated(result_string)
 	if check_bool_options("only-result-tb"):
 		print(translated_nc)
 		exit()
@@ -996,36 +999,45 @@ if __name__ == '__main__':
 		if not clean_output:
 			print("AI语法纠正：")
 			print(f"纠正前：{result_string}")
-			if translated_nc == text or translated_nc == f'{text}。':
-				print('谷歌翻译的结果和原文一致。')
+			if len(transeng_nc):
+				if translated_nc == text or translated_nc == f'{text}。':
+					print(f'{transeng_nc}的结果和原文一致。')
+				else:
+					print(f'{transeng_nc}：{translated_nc}')
 			else:
-				print(f"谷歌翻译：{translated_nc}")
+				print(translated_nc)
 			print("正在对生成的英文句子进行 AI 纠正。")
 
 		corrected = get_corrected(result_string)
 		if check_bool_options("only-ai-result"):
 			print(corrected)
 			exit()
-		translated_co = get_translated(corrected)
+		translated_co, transeng_co = get_translated(corrected)
 		if check_bool_options("only-ai-result-tb"):
 			print(translated_co)
 			exit()
 		if result_string.lower() != corrected.lower() and translated_nc != translated_co:
 			print(f"纠正后：{corrected}")
-			if translated_co == text or translated_co == f'{text}。':
-				print('谷歌翻译的结果和原文一致。')
-			elif translated_co == translated_nc:
-				print('谷歌翻译的结果和纠正前翻译的结果一致。')
+			if len(transeng_co):
+				if translated_co == text or translated_co == f'{text}。':
+					print(f'{transeng_co}的结果和原文一致。')
+				elif translated_co == translated_nc:
+					print(f'{transeng_co}的结果和纠正前翻译的结果一致。')
+				else:
+					print(f'{transeng_co}：{translated_co}')
 			else:
-				print(f"谷歌翻译：{translated_co}")
+				print(translated_co)
 		else:
 			print("纠正后结果与纠正前一致。")
 	else:
 		print(f"生成句子：{result_string}")
-		if translated_nc == text or translated_nc == f'{text}。':
-			print('谷歌翻译的结果和原文一致。')
+		if len(transeng_nc):
+			if translated_nc == text or translated_nc == f'{text}。':
+				print(f'{transeng_nc}的结果和原文一致。')
+			else:
+				print(f'{transeng_nc}：{translated_nc}')
 		else:
-			print(f"谷歌翻译：{translated_nc}")
+			print(translated_nc)
 
 	unchecked_options = set(options.keys()) - checked_options
 	if len(unchecked_options):
