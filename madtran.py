@@ -815,17 +815,26 @@ def get_result_string(trans):
 			result += word
 		else:
 			if len(tran):
-				if tran[0] not in ['~', '-']:
-					result += " " + tran + " "
-				else:
+				if tran[0] in ['~', '-']:
 					result = result.strip() + tran[1:].strip() + " "
+				else:
+					result += " " + tran + " "
 	result = remove_double_spaces(result.strip())
 	result = punctuation_spacing(result, ',')
 	result = punctuation_spacing(result, '.')
 	result = punctuation_spacing(result, '!')
 	result = punctuation_spacing(result, '?')
-	if len(result) and result[-1].isalpha():
-		result += '.'
+	if len(result):
+		if result[-1].isalpha():
+			result += '.'
+		start_pos = 0
+		while True:
+			hyphen_pos = result.find('-', start_pos)
+			if hyphen_pos < 0 or hyphen_pos == len(result) - 1:
+				break
+			start_pos = hyphen_pos + 1
+			if hyphen_pos > 0 and result[hyphen_pos - 1].isspace() == False and result[hyphen_pos + 1].isspace() == True:
+				result = result[:hyphen_pos] + result[hyphen_pos + 2:]
 	return result
 
 class redirect_std_streams(object):
