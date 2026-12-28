@@ -979,7 +979,8 @@ if __name__ == '__main__':
 		try:
 			translated = asyncio.run(async_translated(text))
 			transeng = '谷歌翻译'
-		except:
+		except Exception as e:
+			print(f'谷歌翻译出现错误：{e}')
 			translated = text
 		if translated == text:
 			try:
